@@ -206,57 +206,70 @@
     });
   }
 
+  function cardHtml(p) {
+    return '<a class="card" href="#/p/' + p.id + "/" + p.variants[0].id + '">' +
+      '<span class="ico">' + p.icon + "</span>" +
+      "<h3>" + esc(p.title) + "</h3><p>" + esc(p.short) + "</p></a>";
+  }
+
+  function resultsHtml(q) {
+    var v = (q || "").trim();
+    if (!v) return "";
+    var hits = search(v);
+    return '<div class="block"><h2>نتيجة البحث عن «' + esc(v) + '»</h2>' +
+      (hits.length
+        ? '<div class="grid">' + hits.map(function (h) { return cardHtml(h.p); }).join("") + "</div>"
+        : '<p class="empty">مفيش نتيجة. جرّب كلمة تانية زي «بطاقة» أو «فيش» أو «توكيل».</p>') +
+      "</div>";
+  }
+
   function renderHome(q) {
-    var cards = D.procedures.map(function (p) {
-      return (
-        '<a class="card" href="#/p/' + p.id + "/" + p.variants[0].id + '">' +
-        '<span class="ico">' + p.icon + "</span>" +
-        "<h3>" + esc(p.title) + "</h3><p>" + esc(p.short) + "</p></a>"
-      );
-    }).join("");
-    var res = "";
-    if (q && q.trim()) {
-      var hits = search(q);
-      res = '<section class="block"><h2>نتيجة البحث عن «' + esc(q) + '»</h2>' +
-        (hits.length
-          ? '<div class="grid">' + hits.map(function (h) {
-              return '<a class="card" href="#/p/' + h.p.id + "/" + h.p.variants[0].id + '"><span class="ico">' + h.p.icon + "</span><h3>" + esc(h.p.title) + "</h3><p>" + esc(h.p.short) + "</p></a>";
-            }).join("") + "</div>"
-          : '<p class="empty">مفيش نتيجة. جرّب كلمة تانية زي «بطاقة» أو «فيش» أو «توكيل».</p>') +
-        "</section>";
-    }
+    var cards = D.procedures.map(cardHtml).join("");
     app.innerHTML =
       '<section class="hero">' +
       "<h1>إيه اللي محتاجه النهاردة؟</h1>" +
       '<p class="lead">الورق والرسوم والمكتب والوقت — من المصادر الرسمية، ومكتوب بالعامية اللي تفهمها.</p>' +
-      '<div class="searchbox"><input id="q" type="search" placeholder="اكتب: بطاقة، جواز، فيش، توكيل، تجنيد…" value="' + esc(q || "") + '" aria-label="ابحث"><button id="go">ابحث</button></div>' +
+      '<form class="searchbox" id="sform" role="search" action="#/">' +
+      '<input id="q" type="search" name="q" inputmode="search" enterkeyhint="search" autocomplete="off" ' +
+      'placeholder="اكتب: بطاقة، جواز، فيش، توكيل، تجنيد…" value="' + esc(q || "") + '" aria-label="ابحث في الإجراءات">' +
+      '<button type="submit" id="go">ابحث</button></form>' +
+      '<div id="results">' + resultsHtml(q) + "</div>" +
       '<a class="cta" href="#/assistant"><strong>مش عارف تبدأ منين؟</strong><span>جاوب سؤالين وهنقولك الورق بالظبط →</span></a>' +
-      '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn">شارك الموقع</button></div>' +
-      "</section>" + res +
+      '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn" type="button">شارك الموقع</button></div>' +
+      "</section>" +
       '<section class="block"><h2>الإجراءات</h2><div class="grid">' + cards + "</div></section>" +
       '<section class="block"><div class="blockhead"><h2>أرقام مهمة</h2><a class="more" href="#/numbers">كل الأرقام والبوابات →</a></div>' +
       '<div class="nums">' + D.hotlines.slice(0, 6).map(function (h) {
         return '<a class="num" href="tel:' + esc(h.n) + '"><b>' + esc(h.n) + "</b><span>" + esc(h.t) + "</span></a>";
       }).join("") + "</div></section>" +
       '<p class="tiny center">الموقع ده دليل مساعد، مش جهة حكومية. الأرقام والمستندات ممكن تتغير — راجع المصدر الرسمي المذكور في كل صفحة.</p>';
+
+    /* البحث: بنحدّث النتائج بس، من غير ما نلمس خانة الكتابة (عشان الكيبورد ما يقفلش على الموبايل) */
+    var form = $("#sform"), input = $("#q"), box = $("#results"), timer;
+    function paint() {
+      if (!box) return;
+      box.innerHTML = resultsHtml(input ? input.value : "");
+    }
+    if (form) form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      paint();
+      if (input) input.blur();
+    });
+    if (input) {
+      input.addEventListener("input", function () {
+        clearTimeout(timer);
+        timer = setTimeout(paint, 140);
+      });
+      input.addEventListener("search", function () { clearTimeout(timer); paint(); });
+    }
+
     var sh = $("#shareBtn");
     if (sh) sh.addEventListener("click", function () {
       var url = location.origin + location.pathname;
-      var data = { title: "إنجاز — دليل الإجراءات الحكومية", text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.", url: url };
+      var data = { title: D.meta.name + " — دليل الإجراءات الحكومية", text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.", url: url };
       if (navigator.share) { navigator.share(data).catch(function () {}); return; }
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = "اتنسخ ✓"; });
     });
-    var input = $("#q");
-    if (input) {
-      var t;
-      input.addEventListener("input", function () {
-        clearTimeout(t);
-        var val = input.value;
-        t = setTimeout(function () { renderHome(val); var i2 = $("#q"); if (i2) { i2.focus(); i2.setSelectionRange(val.length, val.length); } }, 220);
-      });
-      input.addEventListener("keydown", function (e) { if (e.key === "Enter") renderHome(input.value); });
-      $("#go").addEventListener("click", function () { renderHome(input.value); });
-    }
     document.title = D.meta.name + " — دليل الإجراءات الحكومية";
   }
 
@@ -265,6 +278,7 @@
 
   function renderAssistant(step) {
     if (step === "result") return renderAssistantResult();
+    if (step === "questions" || (asst.intent && step !== "list")) return renderAssistantQuestions();
     var groups = {};
     D.intents.forEach(function (it) { (groups[it.g] = groups[it.g] || []).push(it); });
     var html = Object.keys(groups).map(function (g) {
@@ -281,7 +295,8 @@
     app.querySelectorAll("[data-intent]").forEach(function (b) {
       b.addEventListener("click", function () {
         asst.intent = D.intents.filter(function (x) { return x.id === b.dataset.intent; })[0];
-        renderAssistant("questions");
+        if (location.hash === "#/assistant/" + asst.intent.id) renderAssistantQuestions();
+        else location.hash = "#/assistant/" + asst.intent.id;
       });
     });
   }
@@ -317,7 +332,11 @@
     app.querySelectorAll("[data-speed]").forEach(function (b) {
       b.addEventListener("click", function () { asst.speed = b.dataset.speed; renderAssistantQuestions(); });
     });
-    $("#fin").addEventListener("click", function () { renderAssistant("result"); });
+    $("#fin").addEventListener("click", function () {
+      var target = "#/assistant/" + it.id + "/result";
+      if (location.hash === target) renderAssistantResult();
+      else location.hash = target;
+    });
   }
 
   function renderAssistantResult() {
@@ -416,8 +435,58 @@
   window.addEventListener("hashchange", route);
   route();
 
+  /* ---------- تثبيت التطبيق ---------- */
+  var installBox = $("#install"), installBtn = $("#installBtn"),
+      installHint = $("#installHint"), installClose = $("#installClose"), deferredPrompt = null;
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  }
+  function recentlyDismissed() {
+    try { return Date.now() - Number(localStorage.getItem("enjaz:installDismissed") || 0) < 7 * 86400000; } catch (e) { return false; }
+  }
+  function showInstall() {
+    if (!installBox || isStandalone() || recentlyDismissed()) return;
+    installBox.hidden = false;
+    document.body.classList.add("has-install");
+  }
+  function hideInstall() {
+    if (!installBox) return;
+    installBox.hidden = true;
+    document.body.classList.remove("has-install");
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.textContent = "تثبيت";
+    showInstall();
+  });
+  window.addEventListener("appinstalled", function () { deferredPrompt = null; hideInstall(); });
+
+  if (installBtn) installBtn.addEventListener("click", function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    var p = deferredPrompt;
+    deferredPrompt = null;
+    p.userChoice.then(function () { hideInstall(); }).catch(function () { hideInstall(); });
+  });
+  if (installClose) installClose.addEventListener("click", function () {
+    hideInstall();
+    try { localStorage.setItem("enjaz:installDismissed", String(Date.now())); } catch (e) {}
+  });
+
+  /* آيفون: مفيش beforeinstallprompt، فبنقول الخطوات */
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS && !isStandalone()) {
+    if (installBtn) installBtn.hidden = true;
+    if (installHint) installHint.innerHTML = "اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».";
+    showInstall();
+  }
+
   /* ---------- أوفلاين ---------- */
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 })();

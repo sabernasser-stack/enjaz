@@ -58,9 +58,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 }
 .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; color: var(--ink); }
 .logo .mark {
-  width: 30px; height: 30px; border-radius: 9px;
-  background: var(--brand); color: #fff;
-  display: grid; place-items: center; font-size: 16px; font-weight: 700;
+  width: 28px; height: 28px; border-radius: 8px;
+  display: block; flex: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
 }
 .top nav { margin-inline-start: auto; display: flex; gap: 14px; font-size: 15px; }
 .top nav a { color: var(--ink-2); }
@@ -310,3 +310,42 @@ table.fees .amt { font-weight: 700; color: var(--brand); white-space: nowrap; }
   font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px;
   border: 1px solid var(--line); background: #fff; color: var(--brand); cursor: pointer;
 }
+
+/* شريط التثبيت */
+.install {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #0c0c0c;
+  color: #f7f2e4;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.install[hidden] { display: none; }
+.install-ico { border-radius: 9px; flex: none; }
+.install-txt { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+.install-txt strong { font-size: 15px; }
+.install-txt span { font-size: 12.5px; color: #c9c1ae; }
+.install-btn {
+  font: inherit; font-size: 14px; font-weight: 700;
+  margin-inline-start: auto;
+  padding: 9px 16px;
+  border: 0; border-radius: 999px;
+  background: linear-gradient(#f6e3a1, #d9b64a);
+  color: #16130a;
+  cursor: pointer;
+  flex: none;
+}
+.install-close {
+  font: inherit; font-size: 14px; line-height: 1;
+  background: none; border: 0; color: #8d8677;
+  padding: 6px; cursor: pointer; flex: none;
+}
+body.has-install { padding-bottom: 84px; }

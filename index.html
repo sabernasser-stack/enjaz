@@ -8,9 +8,10 @@
 <meta name="theme-color" content="#0b5d57">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon.svg">
-<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo-180.png">
+<link rel="stylesheet" href="assets/styles.css?v=3">
 <meta property="og:title" content="إنجاز — دليل الإجراءات الحكومية">
 <meta property="og:description" content="الورق والرسوم والمكتب والوقت — في صفحة واحدة.">
 <meta property="og:type" content="website">
@@ -20,7 +21,7 @@
 <a class="skip" href="#app" style="position:absolute;right:-9999px">تخطى للمحتوى</a>
 <header class="top">
   <div class="row">
-    <a class="logo" href="#/"><span class="mark">إ</span> إنجاز</a>
+    <a class="logo" href="#/"><img class="mark" src="assets/logo.svg" width="28" height="28" alt=""> إنجاز</a>
     <nav>
       <a href="#/assistant">المساعد</a>
       <a href="#/numbers">أرقام</a>
@@ -29,6 +30,15 @@
   </div>
 </header>
 <div class="printhead">إنجاز — دليل الإجراءات الحكومية في مصر · آخر مراجعة 24 ديسمبر 2026</div>
+<div id="install" class="install" hidden>
+  <img class="install-ico" src="assets/logo.svg" width="34" height="34" alt="">
+  <div class="install-txt">
+    <strong>ثبّت إنجاز على الموبايل</strong>
+    <span id="installHint">يفتح زي التطبيق، ويشتغل من غير نت.</span>
+  </div>
+  <button id="installBtn" class="install-btn" type="button">تثبيت</button>
+  <button id="installClose" class="install-close" type="button" aria-label="إغلاق">✕</button>
+</div>
 <main id="app">
   <noscript>
     <h1>إنجاز — دليل الإجراءات الحكومية</h1>
@@ -41,7 +51,7 @@
     <span class="by">Designed &amp; built by Eng Saber</span>
   </div>
 </footer>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=3"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>
