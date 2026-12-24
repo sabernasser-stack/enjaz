@@ -287,6 +287,7 @@
       (v.time ? '<p class="time"><strong>المدة:</strong> ' + esc(v.time) + "</p>" : "") + "</section>" +
       (mis ? '<section class="block"><h2>أخطاء بترجّع الناس من غير ما يخلصوا</h2><ul class="bullets bad">' + mis + "</ul></section>" : "") +
       faqBlock(p) + sourcesBlock(p) +
+      reminderBlock(p, v) +
       '<section class="block"><h2>الشرح ده فادك؟</h2>' + likeBlock(p.id, "أيوه، فادني") + "</section>" +
       feedbackBlock(p, v);
     wireChecklist(p.id, v);
@@ -311,6 +312,14 @@
       [].slice.call(box.querySelectorAll("input")).forEach(function (i) { i.checked = false; });
       refresh();
     });
+    var remBtn = $("#remBtn");
+    if (remBtn) remBtn.addEventListener("click", function () {
+      var pr = D.procedures.filter(function (x) { return x.id === pid; })[0];
+      if (!pr) return;
+      var inp = $("#remDate");
+      var day = (inp && inp.value) ? inp.value : isoDay(new Date());
+      downloadIcs(pr, v, day);
+    });
     $("#waBtn").addEventListener("click", function () {
       var lines = ["ورق " + v.label + " — " + document.querySelector(".pagehead h1").textContent.trim()];
       (v.docs || []).forEach(function (d, i) {
@@ -321,6 +330,75 @@
       var url = "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(url, "_blank");
     });
+  }
+
+  /* ---------- تذكير على التقويم (.ics) ---------- */
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function isoDay(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function icsDay(d) { return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  function icsEsc(t) { return String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+  function buildIcs(p, v, dayStr) {
+    var d = new Date(dayStr + "T09:00:00");
+    var next = new Date(d.getTime() + 86400000);
+    var now = new Date();
+    var stamp = now.getUTCFullYear() + pad2(now.getUTCMonth() + 1) + pad2(now.getUTCDate()) + "T" +
+      pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
+    var url = siteUrl() + "#/p/" + p.id + "/" + v.id;
+    var lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Enjaz//Guide AR//AR",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      "UID:" + p.id + "-" + v.id + "-" + icsDay(d) + "@enjaz",
+      "DTSTAMP:" + stamp,
+      "DTSTART;VALUE=DATE:" + icsDay(d),
+      "DTEND;VALUE=DATE:" + icsDay(next),
+      "SUMMARY:" + icsEsc("إنجاز: " + p.title + " — " + v.label),
+      "DESCRIPTION:" + icsEsc("تذكير بخطوات " + p.title + " (" + v.label + "). الورق والرسوم: " + url),
+      "BEGIN:VALARM",
+      "TRIGGER:-P1D",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:" + icsEsc("بكرة موعد " + p.title),
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ];
+    return lines.map(foldIcs).join("\r\n") + "\r\n";
+  }
+  /* تقصير السطور على 73 بايت من غير ما يقطع حرف عربي (RFC 5545) */
+  function foldIcs(line) {
+    var out = [], cur = "", bytes = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i), c = line.charCodeAt(i);
+      var len = c < 128 ? 1 : (c < 2048 ? 2 : 3);
+      if (bytes + len > 73) { out.push(cur); cur = " " + ch; bytes = 1 + len; }
+      else { cur += ch; bytes += len; }
+    }
+    out.push(cur);
+    return out.join("\r\n");
+  }
+  function reminderBlock(p, v) {
+    var d = new Date(); d.setDate(d.getDate() + 30);
+    return '<section class="block rem"><div class="blockhead"><h2>تذكير على التقويم</h2></div>' +
+      '<p class="tiny">اختار اليوم اللي تحب تفتكر فيه، وهننزّل ملف تقويم (.ics) بيفتح في تقويم الموبايل — من غير حساب ومن غير نت.</p>' +
+      '<div class="remrow"><label for="remDate">يوم التذكير</label>' +
+      '<input id="remDate" type="date" value="' + isoDay(d) + '" min="' + isoDay(new Date()) + '">' +
+      '<button class="btn" id="remBtn" type="button" data-ics="' + esc(p.id) + "|" + esc(v.id) + '">نزّل التذكير</button></div>' +
+      "</section>";
+  }
+  function downloadIcs(p, v, dayStr) {
+    var txt = buildIcs(p, v, dayStr);
+    var blob = new Blob([txt], { type: "text/calendar;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "enjaz-" + p.id + ".ics";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+    toast("التذكير اتنزّل — افتحه من ملفاتك وأضفه للتقويم");
   }
 
   function cardHtml(p) {

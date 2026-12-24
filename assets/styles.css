@@ -533,3 +533,11 @@ body.has-install { padding-bottom: 84px; }
 .likewrap { margin-top: 10px; }
 
 .likecount { font-size: 12.5px; color: var(--muted); }
+
+/* تذكير التقويم */
+.remrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.remrow label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.remrow input[type="date"] {
+  font: inherit; font-size: 14.5px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+}

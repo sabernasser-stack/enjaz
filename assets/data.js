@@ -9,7 +9,7 @@ window.ENJAZ = {
     review: "24 ديسمبر 2026",
     /* عدّاد مجهول بدون كوكيز: حط اسم حساب GoatCounter هنا (بدون .goatcounter.com) وهو يشتغل.
        سيبه فاضي وهو مش هيحمّل أي سكربت ولا يبعت أي طلب. */
-    analytics: { goatcounter: "" }
+    analytics: { goatcounter: "enjaz" }
   },
 
   procedures: [
