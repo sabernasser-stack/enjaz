@@ -1,0 +1,15 @@
+{
+  "name": "خطوة — دليل الإجراءات الحكومية",
+  "short_name": "خطوة",
+  "description": "الورق والرسوم والمكتب والوقت لكل إجراء حكومي في مصر.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#0b5d57",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

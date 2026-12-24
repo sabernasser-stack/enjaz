@@ -1,0 +1,423 @@
+/* خطوة — تطبيق الموقع (بدون سيرفر، بدون مكتبات) */
+(function () {
+  "use strict";
+  var D = window.KHATWA;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var app = $("#app");
+  var LS = "khatwa:";
+
+  /* ---------- أدوات نص عربي ---------- */
+  var DIAC = /[\u064B-\u0652\u0670\u0640]/g;
+  function norm(s) {
+    return (s || "")
+      .toString()
+      .replace(DIAC, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+  var SYN = {
+    "كارنيه": "بطاقه رقم قومي هويه",
+    "باسبور": "جواز سفر",
+    "باسبورت": "جواز سفر",
+    "سواقه": "رخصه قياده",
+    "جيش": "تجنيد موقف",
+    "فيش": "صحيفه حاله جنائيه تشغيل",
+    "تشبيه": "صحيفه حاله جنائيه",
+    "وكاله": "توكيل توثيق",
+    "شقه": "عقار شهر عقاري تسجيل",
+    "عقار": "شهر عقاري تسجيل ملكيه",
+    "شركه": "سجل تجاري منشاه",
+    "علاج": "تامين صحي بطاقه",
+    "ميلاد": "شهاده ميلاد",
+    "قومي": "رقم قومي بطاقه",
+    "جواز": "جواز سفر",
+    "رخصه": "رخصه قياده مرور",
+    "تجنيد": "موقف تجنيد جيش",
+    "مستخرج": "مستخرج سجل تجاري شهاده",
+    "توثيق": "توكيل شهر عقاري",
+    "اقامه": "عنوان اقامه بطاقه",
+    "تجديد": "تجديد"
+  };
+  function expand(q) {
+    var n = norm(q), out = [n];
+    Object.keys(SYN).forEach(function (k) {
+      if (n.indexOf(k) > -1) out.push(SYN[k]);
+    });
+    return out.join(" ");
+  }
+
+  function esc(s) {
+    return (s || "").replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* ---------- فهرس البحث ---------- */
+  var INDEX = D.procedures.map(function (p) {
+    var key = [p.title, p.short, (p.keywords || []).join(" "), p.variants.map(function (v) { return v.label; }).join(" ")].join(" ");
+    var body = [];
+    p.variants.forEach(function (v) {
+      (v.docs || []).forEach(function (d) { body.push(d); });
+      (v.where || []).forEach(function (w) { body.push(w); });
+    });
+    (p.faq || []).forEach(function (f) { body.push(f.q + " " + f.a); });
+    return { p: p, key: norm(key), body: norm(body.join(" ")) };
+  });
+
+  function search(q) {
+    var terms = expand(q).split(" ").filter(function (t) { return t.length > 1; });
+    if (!terms.length) return [];
+    var res = [];
+    INDEX.forEach(function (row) {
+      var keyHits = 0, bodyHits = 0;
+      terms.forEach(function (t) {
+        if (row.key.indexOf(t) > -1) keyHits++;
+        else if (row.body.indexOf(t) > -1) bodyHits++;
+      });
+      var score = keyHits * 5 + bodyHits;
+      if (keyHits > 0 || bodyHits >= 2) res.push({ p: row.p, score: score });
+    });
+    return res.sort(function (a, b) { return b.score - a.score; });
+  }
+
+  /* ---------- تخزين الشيك ليست ---------- */
+  function chkKey(pid, vid) { return LS + "chk:" + pid + ":" + vid; }
+  function getChk(pid, vid) {
+    try { return JSON.parse(localStorage.getItem(chkKey(pid, vid)) || "[]"); } catch (e) { return []; }
+  }
+  function setChk(pid, vid, arr) {
+    try { localStorage.setItem(chkKey(pid, vid), JSON.stringify(arr)); } catch (e) {}
+  }
+
+  /* ---------- بناء الصفحات ---------- */
+  function head(title, sub) {
+    return '<div class="pagehead"><h1>' + title + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>";
+  }
+
+  function feeTable(v) {
+    if (v.fee && v.fee.length) {
+      var rows = v.fee.map(function (f) {
+        return "<tr><td>" + esc(f.t) + '</td><td class="amt">' + esc(f.a) + "</td><td>" + esc(f.n || "") + "</td></tr>";
+      }).join("");
+      return '<div class="tablewrap"><table class="fees"><thead><tr><th>البند</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    }
+    return '<div class="warn"><strong>الرسوم غير معلنة رسميًا.</strong> ' + esc(v.feeNote || "اسأل الجهة قبل ما تروح.") + "</div>";
+  }
+
+  function checklist(pid, v) {
+    var saved = getChk(pid, v.id);
+    var items = (v.docs || []).map(function (d, i) {
+      var on = saved.indexOf(i) > -1;
+      return '<li><label class="chk"><input type="checkbox" data-i="' + i + '"' + (on ? " checked" : "") + '><span>' + esc(d) + "</span></label></li>";
+    }).join("");
+    var total = (v.docs || []).length;
+    return (
+      '<section class="block"><div class="blockhead"><h2>الورق المطلوب</h2><span class="count" id="cnt">' +
+      "تم " + saved.length + " من " + total + '</span></div>' +
+      '<ul class="checklist" id="docs">' + items + "</ul>" +
+      '<div class="progress"><i id="bar" style="width:' + (total ? (saved.length / total) * 100 : 0) + '%"></i></div>' +
+      '<div class="actions"><button class="btn" id="printBtn">طباعة</button>' +
+      '<button class="btn ghost" id="waBtn">ابعت الورق على واتساب</button>' +
+      '<button class="btn ghost" id="resetBtn">مسح العلامات</button></div></section>'
+    );
+  }
+
+  function sourcesBlock(p) {
+    var s = (p.sources || []).map(function (x) {
+      return '<li><a href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + "</a></li>";
+    }).join("");
+    var flags = (p.flags || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("");
+    return (
+      '<section class="block src"><h2>المصادر</h2>' +
+      '<p class="tiny">اتأكدنا من الأرقام والمستندات من المصادر الرسمية دي بتاريخ ' + esc(D.meta.review) + ".</p>" +
+      '<ul class="links">' + s + "</ul>" +
+      (flags ? '<div class="flagbox"><strong>خد بالك:</strong><ul>' + flags + "</ul></div>" : "") +
+      "</section>"
+    );
+  }
+
+  function faqBlock(p) {
+    if (!p.faq || !p.faq.length) return "";
+    return (
+      '<section class="block"><h2>أسئلة بتتكرر</h2>' +
+      p.faq.map(function (f) {
+        return '<details class="qa"><summary>' + esc(f.q) + "</summary><p>" + esc(f.a) + "</p></details>";
+      }).join("") + "</section>"
+    );
+  }
+
+  function renderProcedure(pid, vid) {
+    var p = D.procedures.filter(function (x) { return x.id === pid; })[0];
+    if (!p) return renderHome();
+    var v = (p.variants.filter(function (x) { return x.id === vid; })[0]) || p.variants[0];
+    var tabs = p.variants.map(function (x) {
+      return '<a class="tab' + (x.id === v.id ? " on" : "") + '" href="#/p/' + p.id + "/" + x.id + '">' + esc(x.label) + "</a>";
+    }).join("");
+    var where = (v.where || []).map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("");
+    var mis = (v.mistakes || []).map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("");
+    app.innerHTML =
+      '<a class="back" href="#/">→ كل الإجراءات</a>' +
+      head('<span class="ico big">' + p.icon + "</span>" + esc(p.title), esc(p.intro)) +
+      '<div class="tabs">' + tabs + "</div>" +
+      checklist(p.id, v) +
+      '<section class="block"><h2>الرسوم</h2>' + feeTable(v) + "</section>" +
+      '<section class="block"><h2>فين تروح</h2><ul class="bullets">' + where + "</ul>" +
+      (v.time ? '<p class="time"><strong>المدة:</strong> ' + esc(v.time) + "</p>" : "") + "</section>" +
+      (mis ? '<section class="block"><h2>أخطاء بترجّع الناس من غير ما يخلصوا</h2><ul class="bullets bad">' + mis + "</ul></section>" : "") +
+      faqBlock(p) + sourcesBlock(p);
+    wireChecklist(p.id, v);
+    document.title = p.title + " — " + D.meta.name;
+  }
+
+  function wireChecklist(pid, v) {
+    var box = $("#docs");
+    if (!box) return;
+    var total = (v.docs || []).length;
+    function refresh() {
+      var on = [].slice.call(box.querySelectorAll("input:checked")).map(function (i) { return +i.dataset.i; });
+      setChk(pid, v.id, on);
+      $("#cnt").textContent = "تم " + on.length + " من " + total;
+      $("#bar").style.width = (total ? (on.length / total) * 100 : 0) + "%";
+    }
+    box.addEventListener("change", refresh);
+    $("#printBtn").addEventListener("click", function () {
+      window.open("print.html?p=" + encodeURIComponent(pid) + "&v=" + encodeURIComponent(v.id), "_blank");
+    });
+    $("#resetBtn").addEventListener("click", function () {
+      [].slice.call(box.querySelectorAll("input")).forEach(function (i) { i.checked = false; });
+      refresh();
+    });
+    $("#waBtn").addEventListener("click", function () {
+      var lines = ["ورق " + v.label + " — " + document.querySelector(".pagehead h1").textContent.trim()];
+      (v.docs || []).forEach(function (d, i) {
+        var cb = box.querySelector('input[data-i="' + i + '"]');
+        lines.push((cb && cb.checked ? "✅ " : "▫️ ") + d);
+      });
+      lines.push("من دليل خطوة");
+      var url = "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
+      window.open(url, "_blank");
+    });
+  }
+
+  function renderHome(q) {
+    var cards = D.procedures.map(function (p) {
+      return (
+        '<a class="card" href="#/p/' + p.id + "/" + p.variants[0].id + '">' +
+        '<span class="ico">' + p.icon + "</span>" +
+        "<h3>" + esc(p.title) + "</h3><p>" + esc(p.short) + "</p></a>"
+      );
+    }).join("");
+    var res = "";
+    if (q && q.trim()) {
+      var hits = search(q);
+      res = '<section class="block"><h2>نتيجة البحث عن «' + esc(q) + '»</h2>' +
+        (hits.length
+          ? '<div class="grid">' + hits.map(function (h) {
+              return '<a class="card" href="#/p/' + h.p.id + "/" + h.p.variants[0].id + '"><span class="ico">' + h.p.icon + "</span><h3>" + esc(h.p.title) + "</h3><p>" + esc(h.p.short) + "</p></a>";
+            }).join("") + "</div>"
+          : '<p class="empty">مفيش نتيجة. جرّب كلمة تانية زي «بطاقة» أو «فيش» أو «توكيل».</p>') +
+        "</section>";
+    }
+    app.innerHTML =
+      '<section class="hero">' +
+      "<h1>إيه اللي محتاجه النهاردة؟</h1>" +
+      '<p class="lead">الورق والرسوم والمكتب والوقت — من المصادر الرسمية، ومكتوب بالعامية اللي تفهمها.</p>' +
+      '<div class="searchbox"><input id="q" type="search" placeholder="اكتب: بطاقة، جواز، فيش، توكيل، تجنيد…" value="' + esc(q || "") + '" aria-label="ابحث"><button id="go">ابحث</button></div>' +
+      '<a class="cta" href="#/assistant"><strong>مش عارف تبدأ منين؟</strong><span>جاوب سؤالين وهنقولك الورق بالظبط →</span></a>' +
+      '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn">شارك الموقع</button></div>' +
+      "</section>" + res +
+      '<section class="block"><h2>الإجراءات</h2><div class="grid">' + cards + "</div></section>" +
+      '<section class="block"><div class="blockhead"><h2>أرقام مهمة</h2><a class="more" href="#/numbers">كل الأرقام والبوابات →</a></div>' +
+      '<div class="nums">' + D.hotlines.slice(0, 6).map(function (h) {
+        return '<a class="num" href="tel:' + esc(h.n) + '"><b>' + esc(h.n) + "</b><span>" + esc(h.t) + "</span></a>";
+      }).join("") + "</div></section>" +
+      '<p class="tiny center">الموقع ده دليل مساعد، مش جهة حكومية. الأرقام والمستندات ممكن تتغير — راجع المصدر الرسمي المذكور في كل صفحة.</p>';
+    var sh = $("#shareBtn");
+    if (sh) sh.addEventListener("click", function () {
+      var url = location.origin + location.pathname;
+      var data = { title: "خطوة — دليل الإجراءات الحكومية", text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.", url: url };
+      if (navigator.share) { navigator.share(data).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = "اتنسخ ✓"; });
+    });
+    var input = $("#q");
+    if (input) {
+      var t;
+      input.addEventListener("input", function () {
+        clearTimeout(t);
+        var val = input.value;
+        t = setTimeout(function () { renderHome(val); var i2 = $("#q"); if (i2) { i2.focus(); i2.setSelectionRange(val.length, val.length); } }, 220);
+      });
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") renderHome(input.value); });
+      $("#go").addEventListener("click", function () { renderHome(input.value); });
+    }
+    document.title = D.meta.name + " — دليل الإجراءات الحكومية";
+  }
+
+  /* ---------- المساعد ---------- */
+  var asst = { intent: null, place: "inside", speed: "normal" };
+
+  function renderAssistant(step) {
+    if (step === "result") return renderAssistantResult();
+    var groups = {};
+    D.intents.forEach(function (it) { (groups[it.g] = groups[it.g] || []).push(it); });
+    var html = Object.keys(groups).map(function (g) {
+      return '<div class="agroup"><h3>' + esc(g) + "</h3><div class=\"pills\">" +
+        groups[g].map(function (it) {
+          return '<button class="pill" data-intent="' + esc(it.id) + '">' + esc(it.t) + "</button>";
+        }).join("") + "</div></div>";
+    }).join("");
+    app.innerHTML =
+      '<a class="back" href="#/">→ الرئيسية</a>' +
+      head("المساعد", "اختار اللي يشبه حالتك، وبعدين سؤالين، وهتطلعلك قائمة الورق بالظبط.") +
+      '<div class="steps"><span class="on">1. حالتك</span><span>2. سؤالين</span><span>3. النتيجة</span></div>' +
+      html;
+    app.querySelectorAll("[data-intent]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        asst.intent = D.intents.filter(function (x) { return x.id === b.dataset.intent; })[0];
+        renderAssistant("questions");
+      });
+    });
+  }
+
+  function intentNeedsPlace(p) {
+    return ["passport", "birth-cert", "poa", "conscription"].indexOf(p) > -1;
+  }
+
+  function renderAssistantQuestions() {
+    var it = asst.intent;
+    var p = D.procedures.filter(function (x) { return x.id === it.p; })[0];
+    var asks = "";
+    if (intentNeedsPlace(it.p)) {
+      asks += '<div class="ask"><p>إنت دلوقتي فين؟</p><div class="pills">' +
+        '<button class="pill' + (asst.place === "inside" ? " sel" : "") + '" data-place="inside">جوه مصر</button>' +
+        '<button class="pill' + (asst.place === "abroad" ? " sel" : "") + '" data-place="abroad">بره مصر</button></div></div>';
+    }
+    if (["national-id", "passport", "criminal-record"].indexOf(it.p) > -1) {
+      asks += '<div class="ask"><p>مهم عندك أكتر: السرعة ولا السعر؟</p><div class="pills">' +
+        '<button class="pill' + (asst.speed === "normal" ? " sel" : "") + '" data-speed="normal">الأرخص</button>' +
+        '<button class="pill' + (asst.speed === "fast" ? " sel" : "") + '" data-speed="fast">الأسرع</button></div></div>';
+    }
+    if (!asks) return renderAssistantResult();
+    app.innerHTML =
+      '<a class="back" href="#/assistant">→ رجع للاختيار</a>' +
+      head("سؤالين سريعين", "اخترت: " + esc(it.t)) +
+      '<div class="steps"><span>1. حالتك</span><span class="on">2. سؤالين</span><span>3. النتيجة</span></div>' +
+      asks +
+      '<div class="actions"><button class="btn" id="fin">وريني الورق</button></div>';
+    app.querySelectorAll("[data-place]").forEach(function (b) {
+      b.addEventListener("click", function () { asst.place = b.dataset.place; renderAssistantQuestions(); });
+    });
+    app.querySelectorAll("[data-speed]").forEach(function (b) {
+      b.addEventListener("click", function () { asst.speed = b.dataset.speed; renderAssistantQuestions(); });
+    });
+    $("#fin").addEventListener("click", function () { renderAssistant("result"); });
+  }
+
+  function renderAssistantResult() {
+    var it = asst.intent;
+    var p = D.procedures.filter(function (x) { return x.id === it.p; })[0];
+    var v = p.variants.filter(function (x) { return x.id === it.v; })[0] || p.variants[0];
+    var notes = [];
+    if (asst.place === "abroad") {
+      notes.push("إنت بره مصر: أغلب الخدمات دي بتتم من القنصلية أو السفارة المصرية في بلدك، وبعضها بيحتاج توكيل من حد في مصر.");
+      if (it.p === "passport") notes.push("الجواز من الخارج بيتقدم في القنصلية المصرية.");
+      if (it.p === "birth-cert") notes.push("شهادات الميلاد للمصريين بالخارج بتتطلب عن طريق السفارة وترجعلك تاني.");
+    }
+    var feeHtml = feeTable(v);
+    if (asst.speed === "fast" && v.fee && v.fee.length > 1) {
+      feeHtml = '<div class="note">طلبت الأسرع: خد أعلى خانة في الجدول.</div>' + feeHtml;
+    }
+    if (asst.speed === "normal" && v.fee && v.fee.length > 1) {
+      feeHtml = '<div class="note">طلبت الأرخص: خد أقل خانة في الجدول.</div>' + feeHtml;
+    }
+    app.innerHTML =
+      '<a class="back" href="#/assistant">→ رجع للاختيار</a>' +
+      head("نتيجتك: " + esc(p.title), esc(v.label)) +
+      '<div class="steps"><span>1. حالتك</span><span>2. سؤالين</span><span class="on">3. النتيجة</span></div>' +
+      (notes.length ? '<div class="warn">' + notes.map(esc).join("<br>") + "</div>" : "") +
+      checklist(p.id, v) +
+      '<section class="block"><h2>الرسوم</h2>' + feeHtml + "</section>" +
+      '<section class="block"><h2>فين تروح</h2><ul class="bullets">' +
+      (v.where || []).map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" +
+      (v.time ? '<p class="time"><strong>المدة:</strong> ' + esc(v.time) + "</p>" : "") + "</section>" +
+      '<section class="block"><h2>أخطاء شائعة</h2><ul class="bullets bad">' +
+      (v.mistakes || []).map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul></section>" +
+      '<section class="block"><a class="btn wide" href="#/p/' + p.id + "/" + v.id + '">افتح الصفحة الكاملة (أسئلة ومصادر)</a></section>';
+    wireChecklist(p.id, v);
+  }
+
+  function renderNumbers() {
+    app.innerHTML =
+      '<a class="back" href="#/">→ الرئيسية</a>' +
+      head("أرقام وبوابات", "الأرقام الرسمية اللي بتوصل لحل، والبوابات اللي بتخلص الخدمة من البيت.") +
+      '<section class="block"><h2>أرقام</h2><div class="nums big">' +
+      D.hotlines.map(function (h) {
+        return '<a class="num" href="tel:' + esc(h.n) + '"><b>' + esc(h.n) + "</b><span>" + esc(h.t) + "</span><i>" + esc(h.s) + "</i></a>";
+      }).join("") + "</div></section>" +
+      '<section class="block"><h2>مواعيد مؤكدة رسميًا</h2><div class="tablewrap"><table class="fees"><tbody>' +
+      '<tr><td>أقسام المرور</td><td>يوميًا 8 صباحًا – 8 مساءً، والخميس لـ 2 مساءً</td></tr>' +
+      '<tr><td>السجل المدني والأحوال المدنية</td><td>مواعيد المكاتب بتختلف من محافظة لمحافظة — اتصل بـ 15340 قبل ما تروح</td></tr>' +
+      '<tr><td>خدمة العملاء — الأحوال المدنية</td><td>15340 و15341 و16582 لحد الساعة 9 مساءً</td></tr>' +
+      "</tbody></table></div></section>" +
+      '<section class="block"><h2>بوابات رسمية</h2><ul class="links">' +
+      D.portals.map(function (p) {
+        return '<li><a href="' + esc(p.u) + '" target="_blank" rel="noopener"><strong>' + esc(p.t) + "</strong><br><span>" + esc(p.d) + "</span></a></li>";
+      }).join("") + "</ul></section>" +
+      '<p class="tiny">الأرقام دي متأكدين منها من المواقع الرسمية بتاريخ ' + esc(D.meta.review) + ". لو رقم مش بيرد، جرّب البوابة الإلكترونية أو 16528 للشكاوى.</p>";
+  }
+
+  function renderAbout() {
+    var count = D.procedures.length;
+    app.innerHTML =
+      '<a class="back" href="#/">→ الرئيسية</a>' +
+      head("عن الموقع", "") +
+      '<section class="block prose">' +
+      "<p>خطوة دليل بسيط بيجمع الإجراءات الحكومية اللي بتضيع فيها أيام: الورق المطلوب، الرسوم، المكان، الوقت، والأخطاء اللي بترجّع الناس من أول الشباك.</p>" +
+      "<p>فيه " + count + " إجراء و31 حالة مختلفة، وكل رقم أو مستند مأخوذ من مصدر رسمي مذكور في آخر كل صفحة، مع تاريخ المراجعة. لو حاجة مش مؤكدة رسميًا، مكتوب عليها كده صريح — مش بنخترع أرقام.</p>" +
+      "<p>الموقع ساكن: مفيش سيرفر، مفيش حساب، مفيش تتبع. بيشتغل من غير نت بعد أول زيارة، وعلامات الشيك ليست بتتحفظ على جهازك بس.</p>" +
+      "<p class=\"tiny\">الموقع مساعد للمعلومات ومش بديل عن الجهة الرسمية. التحديث بيتم يدويًا، فلو لقيت رقم اتغير، راجع المصدر الرسمي أو اتصل بـ16528.</p>" +
+      "</section>" +
+      '<p class="credit">Designed &amp; built by Eng Saber</p>';
+  }
+
+  /* ---------- الراوتر ---------- */
+  function route() {
+    var h = location.hash.replace(/^#\/?/, "");
+    var parts = h.split("/").filter(Boolean);
+    window.scrollTo(0, 0);
+    if (!parts.length) return renderHome("");
+    if (parts[0] === "p" && parts[1]) return renderProcedure(parts[1], parts[2]);
+    if (parts[0] === "assistant") {
+      if (parts[1]) {
+        var it = D.intents.filter(function (x) { return x.id === parts[1]; })[0];
+        if (it) asst.intent = it;
+        if (parts[2] === "result") return renderAssistantResult();
+        return renderAssistantQuestions();
+      }
+      asst.intent = null;
+      return renderAssistant("list");
+    }
+    if (parts[0] === "numbers") return renderNumbers();
+    if (parts[0] === "about") return renderAbout();
+    if (parts[0] === "search" && parts[1]) return renderHome(decodeURIComponent(parts[1]));
+    renderHome("");
+  }
+
+  window.addEventListener("beforeprint", function () {
+    [].slice.call(document.querySelectorAll("details")).forEach(function (d) { d.open = true; });
+  });
+  window.addEventListener("hashchange", route);
+  route();
+
+  /* ---------- أوفلاين ---------- */
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();

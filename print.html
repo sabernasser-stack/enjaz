@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>طباعة — خطوة</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { margin: 0; font: 12pt/1.6 "Segoe UI", Tahoma, Arial, sans-serif; color: #000; }
+  h1 { font-size: 17pt; margin: 0 0 4pt; }
+  .sub { color: #444; font-size: 10.5pt; margin: 0 0 10pt; }
+  h2 { font-size: 12.5pt; margin: 12pt 0 4pt; border-bottom: 1px solid #bbb; padding-bottom: 2pt; }
+  ul { margin: 0; padding-inline-start: 14pt; }
+  li { margin-bottom: 3pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+  th, td { border: 1px solid #bbb; padding: 3pt 5pt; text-align: right; }
+  th { background: #eee; }
+  .flag { border: 1px solid #999; padding: 5pt 7pt; margin-top: 8pt; font-size: 10pt; }
+  .src { font-size: 9pt; color: #333; word-break: break-all; }
+  .src li { margin-bottom: 2pt; }
+  .head { font-size: 8.5pt; color: #666; border-bottom: 1px solid #999; padding-bottom: 3pt; margin-bottom: 8pt; }
+  .foot { margin-top: 14pt; font-size: 8.5pt; color: #666; border-top: 1px solid #999; padding-top: 4pt; }
+  @media screen { body { max-width: 720px; margin: 20px auto; padding: 0 16px; } .bar { margin-bottom: 14px; } button { font: inherit; padding: 8px 16px; } }
+  @media print { .bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="window.print()">اطبع</button></div>
+<div id="doc">جاري التحضير…</div>
+<script src="assets/data.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var pid = q.get("p"), vid = q.get("v");
+  var D = window.KHATWA;
+  var p = D.procedures.filter(function (x) { return x.id === pid; })[0];
+  if (!p) { document.getElementById("doc").textContent = "مفيش صفحة مطبوعة."; return; }
+  var v = p.variants.filter(function (x) { return x.id === vid; })[0] || p.variants[0];
+  function esc(s) { return (s || "").replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  var fee = (v.fee && v.fee.length)
+    ? '<table><thead><tr><th>البند</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>' +
+      v.fee.map(function (f) { return "<tr><td>" + esc(f.t) + "</td><td>" + esc(f.a) + "</td><td>" + esc(f.n || "") + "</td></tr>"; }).join("") +
+      "</tbody></table>"
+    : '<p class="flag"><b>الرسوم غير معلنة رسميًا.</b> ' + esc(v.feeNote || "اسأل الجهة قبل ما تروح.") + "</p>";
+  document.getElementById("doc").innerHTML =
+    '<div class="head">خطوة — دليل الإجراءات الحكومية في مصر · آخر مراجعة ' + esc(D.meta.review) + "</div>" +
+    "<h1>" + esc(p.title) + " — " + esc(v.label) + "</h1>" +
+    '<p class="sub">' + esc(p.intro) + "</p>" +
+    "<h2>الورق المطلوب</h2><ul>" + (v.docs || []).map(function (d) { return "<li>☐ " + esc(d) + "</li>"; }).join("") + "</ul>" +
+    "<h2>الرسوم</h2>" + fee +
+    "<h2>فين تروح</h2><ul>" + (v.where || []).map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" +
+    (v.time ? "<p><b>المدة:</b> " + esc(v.time) + "</p>" : "") +
+    "<h2>أخطاء شائعة</h2><ul>" + (v.mistakes || []).map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>" +
+    ((p.faq && p.faq.length) ? "<h2>أسئلة بتتكرر</h2>" + p.faq.map(function (f) { return "<p><b>" + esc(f.q) + "</b><br>" + esc(f.a) + "</p>"; }).join("") : "") +
+    "<h2>المصادر</h2><ul class=\"src\">" + (p.sources || []).map(function (s) { return "<li>" + esc(s.t) + " — " + esc(s.u) + "</li>"; }).join("") + "</ul>" +
+    ((p.flags && p.flags.length) ? '<div class="flag"><b>خد بالك:</b> ' + p.flags.map(esc).join(" ") + "</div>" : "") +
+    '<div class="foot">Designed &amp; built by Eng Saber</div>';
+  document.title = p.title + " — " + v.label;
+})();
+</script>
+</body>
+</html>
