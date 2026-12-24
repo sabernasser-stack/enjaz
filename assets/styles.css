@@ -64,8 +64,53 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 }
 .top nav { margin-inline-start: auto; display: flex; gap: 14px; font-size: 15px; }
 .top nav a { color: var(--ink-2); }
+.sharetop {
+  margin-inline-start: 4px;
+  width: 36px; height: 36px;
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .12s ease, border-color .12s ease, background .12s ease;
+}
+.sharetop svg { width: 18px; height: 18px; display: block; }
+.sharetop:hover { color: var(--brand); border-color: #b9cdc8; }
+.sharetop.done { background: var(--brand); border-color: var(--brand); color: #fff; }
+@media (max-width: 430px) {
+  .top .row { gap: 8px; padding: 9px 14px; }
+  .top nav { gap: 10px; font-size: 14px; }
+  .logo { font-size: 19px; gap: 7px; }
+  .sharetop { width: 34px; height: 34px; border-radius: 10px; }
+  .sharetop svg { width: 17px; height: 17px; }
+}
 
-main { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; }
+/* ---------- تنبيه صغير ---------- */
+.toast {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 22px;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #12211f;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  z-index: 40;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+body.has-install .toast { bottom: 96px; }
+
+main { max-width: 760px; margin: 0 auto; padding: 18px 16px 26px; }
 
 /* ---------- هيرو ---------- */
 .hero { padding: 22px 0 6px; }
@@ -267,10 +312,44 @@ table.fees .amt { font-weight: 700; color: var(--brand); white-space: nowrap; }
 .prose p { margin: 0 0 12px; }
 .credit { text-align: center; font-size: 13px; color: var(--muted); margin-top: 30px; letter-spacing: .2px; }
 
-.foot { border-top: 1px solid var(--line); background: #fbfaf6; }
-.foot .row { max-width: 760px; margin: 0 auto; padding: 18px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
-.foot a { color: var(--ink-2); }
-.foot .by { margin-inline-start: auto; }
+/* ---------- الفوتر ---------- */
+.site-foot {
+  border-top: 1px solid var(--line);
+  background: #f1efe6;
+}
+.fwrap { max-width: 760px; margin: 0 auto; padding: 26px 16px 20px; }
+.fmain { display: block; }
+.fcard { min-width: 0; }
+.fcard h2 { font-size: 19px; margin: 0 0 6px; }
+.fhint { margin: 0 0 14px; color: var(--ink-2); font-size: 15px; max-width: 42ch; }
+.wabtn {
+  display: inline-flex; align-items: center; gap: 11px;
+  padding: 11px 18px;
+  border-radius: 13px;
+  background: #128c4a;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(18, 140, 74, .22);
+  transition: background .12s ease, transform .12s ease;
+}
+.wabtn:hover { background: #0f7a40; transform: translateY(-1px); color: #fff; }
+.wabtn svg { width: 22px; height: 22px; flex: none; }
+.watxt { display: flex; flex-direction: column; line-height: 1.3; text-align: start; }
+.watxt b { font-size: 15.5px; }
+.watxt span { font-size: 12.5px; font-weight: 500; opacity: .88; }
+.fsig { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-top: 18px; }
+.sig { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 27px; color: var(--ink); letter-spacing: .4px; line-height: 1.15; }
+.sigcap { font-size: 11px; color: var(--muted); }
+.flegal {
+  margin-top: 20px; padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  font-size: 13px; color: var(--muted);
+}
+.flegal .by { margin-inline-start: auto; }
+@media (max-width: 460px) {
+  .wabtn { width: 100%; }
+}
 
 /* ---------- الطباعة ---------- */
 @page { size: A4 portrait; margin: 0; }
@@ -278,7 +357,7 @@ table.fees .amt { font-weight: 700; color: var(--brand); white-space: nowrap; }
 @media print {
   body { background: #fff; font-size: 11.5pt; direction: rtl; width: 186mm; margin: 0 auto; padding: 0; box-sizing: border-box; }
   .printhead { display: block; font-size: 9pt; color: #555; border-bottom: 1px solid #bbb; padding-bottom: 6px; margin-bottom: 10px; }
-  .top, .foot, .back, .actions, .progress, .tabs, .cta, .searchbox, .steps, .pills, .btn { display: none !important; }
+  .top, .site-foot, .foot, .toast, .sharetop, .back, .actions, .progress, .tabs, .cta, .searchbox, .steps, .pills, .btn { display: none !important; }
   html, body { overflow: visible !important; }
   main { max-width: none; width: auto; padding: 0; margin: 0; }
   .grid, .nums, .nums.big { display: block !important; }

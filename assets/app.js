@@ -6,6 +6,61 @@
   var app = $("#app");
   var LS = "enjaz:";
 
+  /* ---------- مشاركة الموقع ---------- */
+  var toastEl = $("#toast"), toastTimer;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2400);
+  }
+  function siteUrl() { return location.origin + location.pathname; }
+  function legacyCopy(url) {
+    try {
+      var t = document.createElement("textarea");
+      t.value = url;
+      t.setAttribute("readonly", "");
+      t.style.position = "fixed";
+      t.style.top = "-1000px";
+      document.body.appendChild(t);
+      t.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(t);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function copyLink() {
+    var url = siteUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(url).then(function () { return true; }, function () { return legacyCopy(url); });
+    }
+    return Promise.resolve(legacyCopy(url));
+  }
+  function shareSite(btn) {
+    var url = siteUrl();
+    var data = {
+      title: (D.meta && D.meta.name ? D.meta.name : "إنجاز") + " — دليل الإجراءات الحكومية",
+      text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.",
+      url: url
+    };
+    if (navigator.share) {
+      navigator.share(data).catch(function () {});
+      return;
+    }
+    copyLink().then(function (ok) {
+      if (ok) {
+        toast("اتنسخ الرابط ✓");
+        if (btn) {
+          btn.classList.add("done");
+          setTimeout(function () { btn.classList.remove("done"); }, 1800);
+        }
+      } else {
+        toast("الرابط: " + url);
+      }
+    });
+  }
+
   /* ---------- أدوات نص عربي ---------- */
   var DIAC = /[\u064B-\u0652\u0670\u0640]/g;
   function norm(s) {
@@ -124,7 +179,7 @@
       '<ul class="checklist" id="docs">' + items + "</ul>" +
       '<div class="progress"><i id="bar" style="width:' + (total ? (saved.length / total) * 100 : 0) + '%"></i></div>' +
       '<div class="actions"><button class="btn" id="printBtn">طباعة</button>' +
-      '<button class="btn ghost" id="waBtn">ابعت الورق على واتساب</button>' +
+      '<button class="btn ghost" id="waBtn">ابعت الورق على واتس</button>' +
       '<button class="btn ghost" id="resetBtn">مسح العلامات</button></div></section>'
     );
   }
@@ -264,12 +319,7 @@
     }
 
     var sh = $("#shareBtn");
-    if (sh) sh.addEventListener("click", function () {
-      var url = location.origin + location.pathname;
-      var data = { title: D.meta.name + " — دليل الإجراءات الحكومية", text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.", url: url };
-      if (navigator.share) { navigator.share(data).catch(function () {}); return; }
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = "اتنسخ ✓"; });
-    });
+    if (sh) sh.addEventListener("click", function () { shareSite(sh); });
     document.title = D.meta.name + " — دليل الإجراءات الحكومية";
   }
 
@@ -434,6 +484,9 @@
   });
   window.addEventListener("hashchange", route);
   route();
+
+  var shareTop = $("#shareTop");
+  if (shareTop) shareTop.addEventListener("click", function () { shareSite(shareTop); });
 
   /* ---------- تثبيت التطبيق ---------- */
   var installBox = $("#install"), installBtn = $("#installBtn"),

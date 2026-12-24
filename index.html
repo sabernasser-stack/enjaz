@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0b5d57">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/logo.svg?v=4" type="image/svg+xml">
-<link rel="icon" href="assets/logo-192.png?v=4" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="assets/logo-180.png?v=4">
-<link rel="stylesheet" href="assets/styles.css?v=4">
+<link rel="icon" href="assets/logo.svg?v=5" type="image/svg+xml">
+<link rel="icon" href="assets/logo-192.png?v=5" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo-180.png?v=5">
+<link rel="stylesheet" href="assets/styles.css?v=5">
 <meta property="og:title" content="إنجاز — دليل الإجراءات الحكومية">
 <meta property="og:description" content="الورق والرسوم والمكتب والوقت — في صفحة واحدة.">
 <meta property="og:type" content="website">
@@ -27,6 +27,12 @@
       <a href="#/numbers">أرقام</a>
       <a href="#/about">عن الموقع</a>
     </nav>
+    <button id="shareTop" class="sharetop" type="button" aria-label="شارك الموقع" title="شارك الموقع">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle>
+        <path d="M8.7 10.6 15.3 6.4M8.7 13.4l6.6 4.2"></path>
+      </svg>
+    </button>
   </div>
 </header>
 <div class="printhead">إنجاز — دليل الإجراءات الحكومية في مصر · آخر مراجعة 24 ديسمبر 2026</div>
@@ -45,13 +51,33 @@
     <p>الموقع ده بيحتاج تشغيل الجافاسكريبت في المتصفح عشان يشتغل. فعّله وأعد تحميل الصفحة.</p>
   </noscript>
 </main>
-<footer class="foot">
-  <div class="row">
-    <span>دليل مساعد، مش جهة حكومية — راجع المصدر الرسمي المذكور في كل صفحة.</span>
-    <span class="by">Designed &amp; built by Eng Saber</span>
+<footer class="site-foot">
+  <div class="fwrap">
+    <div class="fmain">
+      <div class="fcard">
+        <h2>تواصل</h2>
+        <p class="fhint">لو لقيت معلومة قديمة أو ناقصة، أو عندك سؤال قبل ما تروح — كلّمني على واتس.</p>
+        <a class="wabtn" href="https://wa.me/201016741457" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.6a8.4 8.4 0 0 1-12.4 7.5L3.5 20.5l1.4-4.9A8.4 8.4 0 1 1 21 11.6Z"></path>
+            <path d="M9 8.6c.3-.1.7 0 .9.4l.6 1.2c.1.3.1.5-.1.7l-.5.5c-.1.2-.2.4 0 .7.5.8 1.2 1.4 2 1.8.3.1.5.1.7-.1l.5-.5c.2-.2.4-.2.7-.1l1.2.6c.3.2.4.5.3.8-.2.9-1 1.5-2 1.5-2.6 0-4.9-2.3-4.9-4.9 0-1 .6-1.8 1.6-2Z"></path>
+          </svg>
+          <span class="watxt"><b>كلّمني على واتس</b><span dir="ltr">+20 101 674 1457</span></span>
+        </a>
+      </div>
+      <div class="fsig">
+        <span class="sig">Eng Saber</span>
+        <span class="sigcap">صاحب الموقع</span>
+      </div>
+    </div>
+    <div class="flegal">
+      <span>دليل مساعد، مش جهة حكومية — راجع المصدر الرسمي المذكور في كل صفحة.</span>
+      <span class="by">Designed &amp; built by Eng Saber</span>
+    </div>
   </div>
 </footer>
-<script src="assets/data.js?v=4"></script>
-<script src="assets/app.js?v=4"></script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>

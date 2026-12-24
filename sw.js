@@ -1,8 +1,8 @@
 /* إنجاز — عمل أوفلاين + تحديث فوري */
-const CACHE = "enjaz-v4";
+const CACHE = "enjaz-v5";
 const ASSETS = [
   "./", "./index.html", "./print.html", "./manifest.webmanifest",
-  "./assets/styles.css?v=4", "./assets/data.js?v=4", "./assets/app.js?v=4",
+  "./assets/styles.css?v=5", "./assets/data.js?v=5", "./assets/app.js?v=5",
   "./assets/logo.svg", "./assets/logo-180.png", "./assets/logo-192.png", "./assets/logo-512.png", "./assets/logo-maskable-512.png"
 ];
 
