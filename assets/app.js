@@ -215,6 +215,58 @@
     );
   }
 
+  /* ---------- زرار الإعجاب (بيتسجل كحدث في العدّاد، من غير رقم ظاهر) ---------- */
+  function likeIcon() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3 4.9 13a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6A4.6 4.6 0 0 1 19.1 13z"/></svg>';
+  }
+  function likeDone(key) {
+    try { return localStorage.getItem("enjaz:like:" + key) === "1"; } catch (e) { return false; }
+  }
+  function likeBlock(key, label) {
+    var done = likeDone(key);
+    return '<div class="likebar">' +
+      '<button class="likebtn" type="button" data-like="' + esc(key) + '"' + (done ? " disabled" : "") + ">" +
+      likeIcon() + '<span class="lbl">' + (done ? "تمام، شكرًا" : esc(label)) + "</span></button>" +
+      (done ? '<span class="likenote">وصلنا إنه فادك</span>' : "") +
+      '<span class="likecount" data-like-count="' + esc(key) + '" hidden></span>' + "</div>";
+  }
+  /* عدد الإعجابات: بيتقرأ من عدّاد GoatCounter العام لو الحساب متظبط وسمح بالعرض.
+     لو مفيش حساب أو الطلب فشل، مفيش رقم بيظهر خالص. */
+  function paintLikeCounts() {
+    if (!GA) return;
+    [].slice.call(document.querySelectorAll("[data-like-count]")).forEach(function (el) {
+      var key = el.getAttribute("data-like-count");
+      var url = "https://" + GA + ".goatcounter.com/counter/like%2F" + encodeURIComponent(key) + ".json";
+      fetch(url, { mode: "cors" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var n = j && j.count ? parseInt(String(j.count).replace(/[^0-9]/g, ""), 10) : null;
+        if (n && n > 0) {
+          el.textContent = n + (n === 1 ? " شخص قال إنه فادك" : " أشخاص قالوا إنه فادك");
+          el.hidden = false;
+        }
+      }).catch(function () {});
+    });
+  }
+  function wireLikes() {
+    document.addEventListener("click", function (e) {
+      var t = e.target, b = (t && t.closest) ? t.closest("[data-like]") : null;
+      if (!b || b.disabled) return;
+      var key = b.getAttribute("data-like");
+      try { localStorage.setItem("enjaz:like:" + key, "1"); } catch (err) {}
+      b.disabled = true;
+      var lbl = b.querySelector(".lbl");
+      if (lbl) lbl.textContent = "تمام، شكرًا";
+      var bar = b.parentNode;
+      if (bar && !bar.querySelector(".likenote")) {
+        var n = document.createElement("span");
+        n.className = "likenote";
+        n.textContent = "وصلنا إنه فادك";
+        bar.appendChild(n);
+      }
+      gaSend({ path: "like/" + key, title: "إعجاب: " + key, event: true, no_session: true });
+      toast("شكرًا — سجلنا إنه فادك");
+    });
+  }
+
   function renderProcedure(pid, vid) {
     var p = D.procedures.filter(function (x) { return x.id === pid; })[0];
     if (!p) return renderHome();
@@ -234,7 +286,9 @@
       '<section class="block"><h2>فين تروح</h2><ul class="bullets">' + where + "</ul>" +
       (v.time ? '<p class="time"><strong>المدة:</strong> ' + esc(v.time) + "</p>" : "") + "</section>" +
       (mis ? '<section class="block"><h2>أخطاء بترجّع الناس من غير ما يخلصوا</h2><ul class="bullets bad">' + mis + "</ul></section>" : "") +
-      faqBlock(p) + sourcesBlock(p) + feedbackBlock(p, v);
+      faqBlock(p) + sourcesBlock(p) +
+      '<section class="block"><h2>الشرح ده فادك؟</h2>' + likeBlock(p.id, "أيوه، فادني") + "</section>" +
+      feedbackBlock(p, v);
     wireChecklist(p.id, v);
     document.title = p.title + " — " + D.meta.name;
   }
@@ -533,6 +587,7 @@
       '<a class="cta cta2" href="#/ready"><strong>ناقصك إيه؟</strong><span>علّم على اللي معاك، ونقولك الناقص بالظبط →</span></a>' +
       '<a class="cta cta3" href="#/gov"><strong>محافظتك</strong><span>أقرب مركز خدمات مصر ومواعيد العمل →</span></a>' +
       '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn" type="button">شارك الموقع</button></div>' +
+      '<div class="likewrap">' + likeBlock("home", "عجبك الموقع؟") + "</div>" +
       "</section>" +
       '<section class="block"><div class="blockhead"><h2>الإجراءات</h2><span class="tiny">' + (D.sections || []).length + ' قسم</span></div>' +
       sectionChips() +
@@ -706,7 +761,7 @@
       "<p>العدّاد الوحيد اللي على الموقع بيجمع أرقام مجمّعة عن الزيارات (صفحة اتفتحت، والتطبيق اتثبّت) من غير كوكيز ومن غير أي حاجة تعرّفهم بمين انت.</p>" +
       "<p class=\"tiny\">الموقع مساعد للمعلومات ومش بديل عن الجهة الرسمية. التحديث بيتم يدويًا، فلو لقيت رقم اتغير، راجع المصدر الرسمي أو اتصل بـ16528.</p>" +
       "</section>" +
-      '<p class="credit">Designed &amp; built by Eng Saber</p>';
+      '<p class="credit"><img src="assets/sn.svg" alt="" width="18" height="18"> Designed &amp; built by Eng Saber</p>';
   }
 
   /* ---------- عدّاد الزيارات والتثبيت (مجهول، بدون كوكيز) ---------- */
@@ -784,13 +839,16 @@
     if (parts[0] === "search" && parts[1]) return renderHome(decodeURIComponent(parts[1]));
     renderHome("");
   }
+  function routeAndCount() { route(); paintLikeCounts(); }
 
   window.addEventListener("beforeprint", function () {
     [].slice.call(document.querySelectorAll("details")).forEach(function (d) { d.open = true; });
   });
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", routeAndCount);
   route();
   initAnalytics();
+  wireLikes();
+  paintLikeCounts();
 
   var shareTop = $("#shareTop");
   if (shareTop) shareTop.addEventListener("click", function () { shareSite(shareTop); });

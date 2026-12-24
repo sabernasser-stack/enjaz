@@ -509,3 +509,27 @@ body.has-install { padding-bottom: 84px; }
 .gcard p { margin: 0 0 4px; }
 .gcard .ghours { color: var(--ink-2); }
 .cta3 { background: #fff; }
+
+/* علامة SN + كريدت الفوتر */
+.snmark { width: 18px; height: 18px; border-radius: 5px; vertical-align: -4px; margin-inline-end: 5px; }
+.flegal .by { display: inline-flex; align-items: center; gap: 2px; }
+.credit { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.credit img { width: 18px; height: 18px; border-radius: 5px; }
+
+/* زرار الإعجاب */
+.likebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 2px; }
+.likebtn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 15px; border-radius: 12px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--brand);
+  font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, transform .12s ease;
+}
+.likebtn:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); transform: translateY(-1px); }
+.likebtn svg { width: 17px; height: 17px; }
+.likebtn:disabled { color: var(--brand); background: var(--brand-soft); border-color: var(--brand); cursor: default; }
+.likenote { font-size: 12.5px; color: var(--muted); }
+
+.likewrap { margin-top: 10px; }
+
+.likecount { font-size: 12.5px; color: var(--muted); }
