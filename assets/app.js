@@ -339,10 +339,21 @@
       document.title = "ناقصك إيه؟ — " + D.meta.name;
       return;
     }
+    var jrows = [];
+    (D.journeys || []).forEach(function (j) {
+      var k = journeyKey(j), saved = getChk(k.pid, k.vid);
+      if (!saved.length) return;
+      var docs = journeyDocs(j);
+      jrows.push({ j: j, missing: docs.filter(function (d, i) { return saved.indexOf(i) === -1; }), total: docs.length, have: saved.length });
+    });
     var done = rows.filter(function (r) { return !r.missing.length; }).length;
     var html = '<a class="back" href="#/">→ كل الإجراءات</a>' +
       head("ناقصك إيه؟", "دي الإجراءات اللي علّمت فيها. الناقص بس هو اللي تحت.") +
-      '<p class="readycount"><strong>' + rows.length + "</strong> إجراء بدأته · <strong>" + done + "</strong> ورقهم كامل</p>";
+      '<p class="readycount"><strong>' + rows.length + "</strong> إجراء بدأته · <strong>" + done + "</strong> ورقهم كامل</p>" +
+      (jrows.length ? '<div class="jrow">' + jrows.map(function (r) {
+        return '<a class="cta" href="#/j/' + r.j.id + '"><strong>مسار ' + esc(r.j.t) + "</strong><span>ناقصك " +
+          r.missing.length + " من " + r.total + " →</span></a>";
+      }).join("") + "</div>" : "");
     html += rows.map(function (r, idx) {
       var body = r.missing.length
         ? '<ul class="bullets bad">' + r.missing.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>"
@@ -374,6 +385,94 @@
 
   function waLink(text) { return "https://wa.me/201016741457?text=" + encodeURIComponent(text); }
 
+  /* ---------- المسارات ---------- */
+  function journeyDocs(j) {
+    var list = [];
+    j.steps.forEach(function (s, si) {
+      if (!s.p) return;
+      var pr = D.procedures.filter(function (x) { return x.id === s.p; })[0];
+      if (!pr) return;
+      var vv = pr.variants.filter(function (x) { return x.id === s.v; })[0] || pr.variants[0];
+      (vv.docs || []).forEach(function (d) {
+        if (list.indexOf(d) === -1) list.push(d);
+      });
+    });
+    return list;
+  }
+
+  function journeyKey(j) { return { pid: "journey-" + j.id, vid: "all" }; }
+
+  function renderJourney(jid) {
+    var j = (D.journeys || []).filter(function (x) { return x.id === jid; })[0];
+    if (!j) return renderHome();
+    var k = journeyKey(j), saved = getChk(k.pid, k.vid);
+    var steps = j.steps.map(function (s, i) {
+      var n = '<span class="jnum">' + (i + 1) + "</span>";
+      if (s.p) {
+        var pr = D.procedures.filter(function (x) { return x.id === s.p; })[0];
+        var vv = pr.variants.filter(function (x) { return x.id === s.v; })[0] || pr.variants[0];
+        return '<li class="jstep">' + n + '<a class="jbody" href="#/p/' + pr.id + "/" + vv.id + '">' +
+          "<b>" + esc(pr.title) + "</b><i>" + esc(vv.label) + "</i><em>" + esc(s.why) + "</em></a></li>";
+      }
+      return '<li class="jstep soon">' + n + '<div class="jbody"><b>' + esc(s.court) +
+        "</b><i>مش مغطى بصفحة لسه</i><em>" + esc(s.why) + "</em></div></li>";
+    }).join("");
+
+    var docs = journeyDocs(j);
+    var items = docs.map(function (d, i) {
+      var on = saved.indexOf(i) > -1;
+      return '<li><label class="chk"><input type="checkbox" data-i="' + i + '"' + (on ? " checked" : "") + "><span>" + esc(d) + "</span></label></li>";
+    }).join("");
+    var txt = "ورق مسار " + j.t + ":\n" + docs.map(function (d, i) {
+      return (saved.indexOf(i) > -1 ? "[✓] " : "[ ] ") + d;
+    }).join("\n");
+
+    app.innerHTML = '<a class="back" href="#/">→ كل الإجراءات</a>' +
+      head("مسار " + esc(j.t), esc(j.d)) +
+      '<ol class="jsteps">' + steps + "</ol>" +
+      '<section class="block"><div class="blockhead"><h2>ورق المسار كله</h2>' +
+      '<span class="count" id="cnt">تم ' + saved.length + " من " + docs.length + "</span></div>" +
+      '<ul class="checklist" id="docs">' + items + "</ul>" +
+      '<div class="progress"><i id="bar" style="width:' + (docs.length ? (saved.length / docs.length) * 100 : 0) + '%"></i></div>' +
+      '<div class="actions"><button class="btn" id="printBtn" type="button">اطبع</button>' +
+      '<a class="btn ghost" href="' + waLink(txt) + '" target="_blank" rel="noopener">ابعته على واتس</a>' +
+      '<button class="btn ghost" id="resetBtn" type="button">مسح العلامات</button></div></section>' +
+      '<p class="tiny">كل خطوة ليها صفحة بالمستندات والرسوم. المسار بيجمعهم بس، ومش بيضيف معلومة جديدة.</p>';
+
+    var box = $("#docs"), cnt = $("#cnt"), bar = $("#bar");
+    function paint() {
+      var arr = getChk(k.pid, k.vid);
+      if (cnt) cnt.textContent = "تم " + arr.length + " من " + docs.length;
+      if (bar) bar.style.width = (docs.length ? (arr.length / docs.length) * 100 : 0) + "%";
+    }
+    [].slice.call(box.querySelectorAll("input")).forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var i = Number(inp.getAttribute("data-i"));
+        var arr = getChk(k.pid, k.vid);
+        var at = arr.indexOf(i);
+        if (inp.checked && at === -1) arr.push(i);
+        if (!inp.checked && at > -1) arr.splice(at, 1);
+        setChk(k.pid, k.vid, arr);
+        paint();
+      });
+    });
+    $("#printBtn").addEventListener("click", function () { window.print(); });
+    $("#resetBtn").addEventListener("click", function () {
+      setChk(k.pid, k.vid, []);
+      [].slice.call(box.querySelectorAll("input")).forEach(function (i) { i.checked = false; });
+      paint();
+    });
+    document.title = "مسار " + j.t + " — " + D.meta.name;
+  }
+
+  function journeysHtml() {
+    return '<section class="block"><div class="blockhead"><h2>مسارات</h2><span class="tiny">إجراءات ورا بعض بالترتيب</span></div>' +
+      '<div class="grid">' + (D.journeys || []).map(function (j) {
+        return '<a class="card jcard" href="#/j/' + j.id + '"><h3>مسار ' + esc(j.t) + "</h3><p>" + esc(j.d) + "</p>" +
+          '<span class="jmeta">' + j.steps.length + " خطوات</span></a>";
+      }).join("") + "</div></section>";
+  }
+
   function renderHome(q) {
     var cards = D.procedures.map(cardHtml).join("");
     app.innerHTML =
@@ -392,6 +491,7 @@
       '<section class="block"><div class="blockhead"><h2>الإجراءات</h2><span class="tiny">' + (D.sections || []).length + ' أقسام</span></div>' +
       sectionChips() +
       sectionsHtml() + "</section>" +
+      journeysHtml() +
       '<section class="block"><div class="blockhead"><h2>أرقام مهمة</h2><a class="more" href="#/numbers">كل الأرقام والبوابات →</a></div>' +
       '<div class="nums">' + D.hotlines.slice(0, 6).map(function (h) {
         return '<a class="num" href="tel:' + esc(h.n) + '"><b>' + esc(h.n) + "</b><span>" + esc(h.t) + "</span></a>";
@@ -580,6 +680,7 @@
       return renderAssistant("list");
     }
     if (parts[0] === "ready") return renderReady();
+    if (parts[0] === "j" && parts[1]) return renderJourney(parts[1]);
     if (parts[0] === "numbers") return renderNumbers();
     if (parts[0] === "about") return renderAbout();
     if (parts[0] === "search" && parts[1]) return renderHome(decodeURIComponent(parts[1]));
