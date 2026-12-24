@@ -29,7 +29,7 @@
 <body>
 <div class="bar"><button onclick="window.print()">اطبع</button></div>
 <div id="doc">جاري التحضير…</div>
-<script src="assets/data.js?v=6"></script>
+<script src="assets/data.js?v=7"></script>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@
       "</tbody></table>"
     : '<p class="flag"><b>الرسوم غير معلنة رسميًا.</b> ' + esc(v.feeNote || "اسأل الجهة قبل ما تروح.") + "</p>";
   document.getElementById("doc").innerHTML =
-    '<div class="head">إنجاز — دليل الإجراءات الحكومية في مصر · آخر مراجعة ' + esc(D.meta.review) + "</div>" +
+    '<div class="head">إنجاز — دليل الإجراءات الحكومية في مصر · آخر مراجعة ' + esc(p.checked || D.meta.review) + "</div>" +
     "<h1>" + esc(p.title) + " — " + esc(v.label) + "</h1>" +
     '<p class="sub">' + esc(p.intro) + "</p>" +
     "<h2>الورق المطلوب</h2><ul>" + (v.docs || []).map(function (d) { return "<li>☐ " + esc(d) + "</li>"; }).join("") + "</ul>" +

@@ -184,6 +184,13 @@
     );
   }
 
+  function feedbackBlock(p, v) {
+    var msg = "فيه معلومة غلط في إنجاز:\n" + p.title + " — " + v.label + "\n" + siteUrl() + "#/p/" + p.id + "/" + v.id + "\n\nالمعلومة الغلط: ";
+    return '<section class="block fb"><div class="blockhead"><h2>فيه معلومة غلط؟</h2>' +
+      '<a class="btn ghost" href="' + waLink(msg) + '" target="_blank" rel="noopener">قولّي على واتس</a></div>' +
+      '<p class="tiny">لو لقيت رقم أو مستند اتغير، ابعتلي اسم الإجراء واللينك بيتحطوا لوحدهم في الرسالة.</p></section>';
+  }
+
   function sourcesBlock(p) {
     var s = (p.sources || []).map(function (x) {
       return '<li><a href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + "</a></li>";
@@ -191,7 +198,7 @@
     var flags = (p.flags || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("");
     return (
       '<section class="block src"><h2>المصادر</h2>' +
-      '<p class="tiny">اتأكدنا من الأرقام والمستندات من المصادر الرسمية دي بتاريخ ' + esc(D.meta.review) + ".</p>" +
+      '<p class="tiny">اتأكدنا من الأرقام والمستندات من المصادر الرسمية دي بتاريخ ' + esc(p.checked || D.meta.review) + ".</p>" +
       '<ul class="links">' + s + "</ul>" +
       (flags ? '<div class="flagbox"><strong>خد بالك:</strong><ul>' + flags + "</ul></div>" : "") +
       "</section>"
@@ -221,12 +228,13 @@
       '<a class="back" href="#/">→ كل الإجراءات</a>' +
       head('<span class="ico big">' + p.icon + "</span>" + esc(p.title), esc(p.intro)) +
       '<div class="tabs">' + tabs + "</div>" +
+      '<p class="tiny checkedline">آخر مراجعة للصفحة: ' + esc(p.checked || D.meta.review) + "</p>" +
       checklist(p.id, v) +
       '<section class="block"><h2>الرسوم</h2>' + feeTable(v) + "</section>" +
       '<section class="block"><h2>فين تروح</h2><ul class="bullets">' + where + "</ul>" +
       (v.time ? '<p class="time"><strong>المدة:</strong> ' + esc(v.time) + "</p>" : "") + "</section>" +
       (mis ? '<section class="block"><h2>أخطاء بترجّع الناس من غير ما يخلصوا</h2><ul class="bullets bad">' + mis + "</ul></section>" : "") +
-      faqBlock(p) + sourcesBlock(p);
+      faqBlock(p) + sourcesBlock(p) + feedbackBlock(p, v);
     wireChecklist(p.id, v);
     document.title = p.title + " — " + D.meta.name;
   }
@@ -278,6 +286,94 @@
       "</div>";
   }
 
+  function sectOf(p) { return p.section || "papers"; }
+
+  function sectionsHtml() {
+    return (D.sections || []).map(function (s) {
+      var ps = D.procedures.filter(function (p) { return sectOf(p) === s.id; });
+      if (!ps.length) return "";
+      var chk = ps[0].checked || D.meta.review;
+      return '<section class="block sect" id="sec-' + s.id + '">' +
+        '<div class="blockhead"><h2>' + esc(s.t) + ' <span class="pillcount">' + ps.length + "</span></h2>" +
+        '<span class="tiny">آخر مراجعة ' + esc(chk) + "</span></div>" +
+        (s.d ? '<p class="secd">' + esc(s.d) + "</p>" : "") +
+        '<div class="grid">' + ps.map(cardHtml).join("") + "</div></section>";
+    }).join("");
+  }
+
+  function sectionChips() {
+    return '<div class="seclist">' + (D.sections || []).map(function (s) {
+      return '<button type="button" class="secchip" data-go="sec-' + s.id + '">' + esc(s.t) + "</button>";
+    }).join("") + "</div>";
+  }
+
+  /* ---------- ناقصك إيه؟ ---------- */
+  function savedRows() {
+    var rows = [];
+    D.procedures.forEach(function (p) {
+      p.variants.forEach(function (v) {
+        var saved = getChk(p.id, v.id);
+        if (!saved.length) return;
+        var docs = v.docs || [];
+        var missing = docs.filter(function (d, i) { return saved.indexOf(i) === -1; });
+        rows.push({ p: p, v: v, have: saved.length, total: docs.length, missing: missing });
+      });
+    });
+    return rows;
+  }
+
+  function missingText(r) {
+    var t = "ناقصني في " + r.p.title + " (" + r.v.label + "):\n";
+    if (!r.missing.length) return t + "- مفيش، الورق كله تمام.";
+    return t + r.missing.map(function (m) { return "- " + m; }).join("\n");
+  }
+
+  function renderReady() {
+    var rows = savedRows();
+    if (!rows.length) {
+      app.innerHTML = '<a class="back" href="#/">→ كل الإجراءات</a>' +
+        head("ناقصك إيه؟", "افتح أي إجراء وعلّم على الورق اللي معاك، وهنا هنقولك الناقص بالظبط.") +
+        '<div class="cta"><strong>مفيش علامات لسه</strong><span>اختار إجراء، وعلّم على اللي معاك من قائمة الورق.</span></div>' +
+        '<section class="block"><div class="grid">' +
+        D.procedures.slice(0, 6).map(cardHtml).join("") + "</div></section>";
+      document.title = "ناقصك إيه؟ — " + D.meta.name;
+      return;
+    }
+    var done = rows.filter(function (r) { return !r.missing.length; }).length;
+    var html = '<a class="back" href="#/">→ كل الإجراءات</a>' +
+      head("ناقصك إيه؟", "دي الإجراءات اللي علّمت فيها. الناقص بس هو اللي تحت.") +
+      '<p class="readycount"><strong>' + rows.length + "</strong> إجراء بدأته · <strong>" + done + "</strong> ورقهم كامل</p>";
+    html += rows.map(function (r, idx) {
+      var body = r.missing.length
+        ? '<ul class="bullets bad">' + r.missing.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>"
+        : '<p class="allgood">الورق كله تمام ✓</p>';
+      return '<section class="block readycard" data-idx="' + idx + '">' +
+        '<div class="blockhead"><h2><a href="#/p/' + r.p.id + "/" + r.v.id + '">' + esc(r.p.title) + "</a></h2>" +
+        '<span class="count">' + (r.total - r.missing.length) + " من " + r.total + "</span></div>" +
+        '<p class="tiny">' + esc(r.v.label) + "</p>" + body +
+        '<div class="actions"><button class="btn ghost" data-copy="' + idx + '" type="button">انسخ الناقص</button>' +
+        '<a class="btn ghost" href="' + waLink(missingText(r)) + '" target="_blank" rel="noopener">ابعته على واتس</a></div>' +
+        "</section>";
+    }).join("");
+    html += '<div class="actions"><button class="btn" id="printReady" type="button">اطبع الصفحة</button></div>';
+    app.innerHTML = html;
+    [].slice.call(app.querySelectorAll("[data-copy]")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var r = rows[Number(b.getAttribute("data-copy"))];
+        var txt = missingText(r);
+        var done = function (ok) { toast(ok ? "اتنسخ ✓" : "مقدرتش أنسخ — حدد النص بإيدك"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(legacyCopy(txt)); });
+        } else done(legacyCopy(txt));
+      });
+    });
+    var pr = $("#printReady");
+    if (pr) pr.addEventListener("click", function () { window.print(); });
+    document.title = "ناقصك إيه؟ — " + D.meta.name;
+  }
+
+  function waLink(text) { return "https://wa.me/201016741457?text=" + encodeURIComponent(text); }
+
   function renderHome(q) {
     var cards = D.procedures.map(cardHtml).join("");
     app.innerHTML =
@@ -290,9 +386,12 @@
       '<button type="submit" id="go">ابحث</button></form>' +
       '<div id="results">' + resultsHtml(q) + "</div>" +
       '<a class="cta" href="#/assistant"><strong>مش عارف تبدأ منين؟</strong><span>جاوب سؤالين وهنقولك الورق بالظبط →</span></a>' +
+      '<a class="cta cta2" href="#/ready"><strong>ناقصك إيه؟</strong><span>علّم على اللي معاك، ونقولك الناقص بالظبط →</span></a>' +
       '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn" type="button">شارك الموقع</button></div>' +
       "</section>" +
-      '<section class="block"><h2>الإجراءات</h2><div class="grid">' + cards + "</div></section>" +
+      '<section class="block"><div class="blockhead"><h2>الإجراءات</h2><span class="tiny">' + (D.sections || []).length + ' أقسام</span></div>' +
+      sectionChips() +
+      sectionsHtml() + "</section>" +
       '<section class="block"><div class="blockhead"><h2>أرقام مهمة</h2><a class="more" href="#/numbers">كل الأرقام والبوابات →</a></div>' +
       '<div class="nums">' + D.hotlines.slice(0, 6).map(function (h) {
         return '<a class="num" href="tel:' + esc(h.n) + '"><b>' + esc(h.n) + "</b><span>" + esc(h.t) + "</span></a>";
@@ -320,6 +419,13 @@
 
     var sh = $("#shareBtn");
     if (sh) sh.addEventListener("click", function () { shareSite(sh); });
+
+    [].slice.call(document.querySelectorAll("[data-go]")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = document.getElementById(b.getAttribute("data-go"));
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
     document.title = D.meta.name + " — دليل الإجراءات الحكومية";
   }
 
@@ -473,6 +579,7 @@
       asst.intent = null;
       return renderAssistant("list");
     }
+    if (parts[0] === "ready") return renderReady();
     if (parts[0] === "numbers") return renderNumbers();
     if (parts[0] === "about") return renderAbout();
     if (parts[0] === "search" && parts[1]) return renderHome(decodeURIComponent(parts[1]));
