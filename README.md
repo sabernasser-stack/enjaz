@@ -19,7 +19,7 @@ manifest.webmanifest      PWA manifest
 
 ## الأقسام و«ناقصك إيه؟»
 
-- `D.sections` في `assets/data.js` بتحدد الأقسام السبعة، وكل إجراء ليه `section` و`checked` (تاريخ آخر مراجعة للصفحة).
+- `D.sections` في `assets/data.js` بتحدد الأقسام، وكل إجراء ليه `section` و`checked` (تاريخ آخر مراجعة للصفحة).
 - الصفحة الرئيسية بتعرض الأقسام بعدّاد لكل قسم وتاريخ مراجعة، وتحتها شرائح بتنطّ للقسم.
 - `#/ready` هي شاشة «ناقصك إيه؟»: بتقرأ العلامات المحفوظة في المتصفح لكل إجراء، وبتطلع الناقص بس، مع نسخ وواتس وطباعة.
 - كل صفحة إجراء فيها «فيه معلومة غلط؟» بيفتح واتس برسالة فيها اسم الإجراء واللينك.
@@ -40,7 +40,7 @@ manifest.webmanifest      PWA manifest
 
 ## المحتوى
 
-54 إجراء و84 حالة في 14 قسمًا:
+67 إجراء و97 حالة في 14 قسمًا:
 
 | الإجراء | الحالات |
 |---|---|
@@ -68,6 +68,12 @@ manifest.webmanifest      PWA manifest
 - وزارة العدل — الشهر العقاري والتوثيق + التوكيل عن بُعد: https://moj.gov.eg
 - المنصة الرسمية للعقارات — تسجيل الشقة (المستندات والرسوم): https://blogs.realestate.gov.eg/ar/registering-the-apartment-in-the-real-estate-register/
 - جهاز تنمية التجارة الداخلية — دليل السجل التجاري وحاسبة الرسوم: https://www.itda.gov.eg
+- مركز خدمات مصر — إعلام الوراثة، العرائض والشكاوى، شهادات القضايا، الصيغة التنفيذية، الوصاية: https://www.khadamatmisr.gov.eg/node/93 (و /106 و /100 و /94 و /99 و /98)
+- وزارة الداخلية — تنفيذ المنع من السفر أو رفعه، والإدارة العامة للجوازات: https://www.moi.gov.eg/passports/nationality/index/1
+- بوابة مرور مصر — ترخيص أول مرة، التجديد، بدل الفاقد، شهادة البيانات: ServiceDetails.aspx?ServiceID=3/5/6/7
+- بوابة مرور مصر — جدول رسوم رخص التسيير للملاكي: https://traffic.moi.gov.eg/Arabic/OurServices/InfoServices/TrafficGuide/Pages/fees-for-licenses-extraction-for-private-car.aspx
+- بوابة مرور مصر — حالات الصلح في مخالفات المرور (25 و5 جنيه): .../InteriorMinisterDecision/Pages/Magistrate-cases.aspx
+- جهاز تنمية التجارة الداخلية — نماذج العلامات التجارية: http://www.itda.gov.eg/form-tm.aspx
 - الهيئة العامة للتأمين الصحي — مستندات بطاقات التأمين (PDF): https://www.hio.gov.eg/Videos/Eshtrak.pdf
 - وزارة الدفاع وإدارة السجلات العسكرية: https://www.mod.gov.eg و https://seglat.mod.gov.eg/Application.aspx
 - مصر الرقمية (أرقام الطوارئ والخدمات): https://digital.gov.eg
@@ -93,7 +99,7 @@ manifest.webmanifest      PWA manifest
 
 ## تحديث الملفات على الموقع
 
-الـService Worker بيجيب من الشبكة الأول ويرجع للكاش لو مفيش نت، فالتحديثات بتوصل من أول زيارة. بس المتصفح ممكن يفضل ماسك نسخة قديمة من ملف JS/CSS لو الرابط زي ما هو، عشان كده أسماء الأصول في `index.html` و`print.html` فيها `?v=11` — لما تعدّل `app.js` أو `styles.css` أو `data.js`، غيّر الرقم (‎?v=11) في الصفحتين وفي قائمة `ASSETS` جوه `sw.js`، وغيّر `CACHE` في `sw.js` كمان.
+الـService Worker بيجيب من الشبكة الأول ويرجع للكاش لو مفيش نت، فالتحديثات بتوصل من أول زيارة. بس المتصفح ممكن يفضل ماسك نسخة قديمة من ملف JS/CSS لو الرابط زي ما هو، عشان كده أسماء الأصول في `index.html` و`print.html` فيها `?v=12` — لما تعدّل `app.js` أو `styles.css` أو `data.js`، غيّر الرقم (‎?v=12) في الصفحتين وفي قائمة `ASSETS` جوه `sw.js`، وغيّر `CACHE` في `sw.js` كمان.
 
 ## الشعار
 

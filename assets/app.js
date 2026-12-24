@@ -488,7 +488,7 @@
       '<a class="cta cta2" href="#/ready"><strong>ناقصك إيه؟</strong><span>علّم على اللي معاك، ونقولك الناقص بالظبط →</span></a>' +
       '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn" type="button">شارك الموقع</button></div>' +
       "</section>" +
-      '<section class="block"><div class="blockhead"><h2>الإجراءات</h2><span class="tiny">' + (D.sections || []).length + ' أقسام</span></div>' +
+      '<section class="block"><div class="blockhead"><h2>الإجراءات</h2><span class="tiny">' + (D.sections || []).length + ' قسم</span></div>' +
       sectionChips() +
       sectionsHtml() + "</section>" +
       journeysHtml() +
