@@ -280,7 +280,8 @@
       '<a class="back" href="#/">→ كل الإجراءات</a>' +
       head('<span class="ico big">' + p.icon + "</span>" + esc(p.title), esc(p.intro)) +
       '<div class="tabs">' + tabs + "</div>" +
-      '<p class="tiny checkedline">آخر مراجعة للصفحة: ' + esc(p.checked || D.meta.review) + "</p>" +
+      '<p class="tiny checkedline">آخر مراجعة للصفحة: ' + esc(p.checked || D.meta.review) +
+        (D.meta.build ? " · آخر تحديث للموقع: " + esc(D.meta.build) : "") + "</p>" +
       checklist(p.id, v) +
       '<section class="block"><h2>الرسوم</h2>' + feeTable(v) + "</section>" +
       '<section class="block"><h2>فين تروح</h2><ul class="bullets">' + where + "</ul>" +
@@ -836,6 +837,7 @@
       "<p>إنجاز دليل بسيط بيجمع الإجراءات الحكومية اللي بتضيع فيها أيام: الورق المطلوب، الرسوم، المكان، الوقت، والأخطاء اللي بترجّع الناس من أول الشباك.</p>" +
       "<p>فيه " + count + " إجراء و" + D.procedures.reduce(function (a, p) { return a + p.variants.length; }, 0) + " حالة مختلفة، وكل رقم أو مستند مأخوذ من مصدر رسمي مذكور في آخر كل صفحة، مع تاريخ المراجعة. لو حاجة مش مؤكدة رسميًا، مكتوب عليها كده صريح — مش بنخترع أرقام.</p>" +
       "<p>الموقع ساكن: مفيش سيرفر، مفيش حساب، مفيش كوكيز. بيشتغل من غير نت بعد أول زيارة، وعلامات الشيك ليست بتتحفظ على جهازك بس.</p>" +
+      '<p class="tiny">آخر تحديث للموقع: ' + esc(D.meta.build || D.meta.review) + " — نسخة " + esc(D.meta.version || "") + "</p>" +
       "<p>العدّاد الوحيد اللي على الموقع بيجمع أرقام مجمّعة عن الزيارات (صفحة اتفتحت، والتطبيق اتثبّت) من غير كوكيز ومن غير أي حاجة تعرّفهم بمين انت.</p>" +
       "<p class=\"tiny\">الموقع مساعد للمعلومات ومش بديل عن الجهة الرسمية. التحديث بيتم يدويًا، فلو لقيت رقم اتغير، راجع المصدر الرسمي أو اتصل بـ16528.</p>" +
       "</section>" +
@@ -990,8 +992,68 @@
     showInstall();
   }
 
-  /* ---------- أوفلاين ---------- */
+  /* ---------- أوفلاين + تحديث بإيد الشخص ---------- */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    var updBar = $("#updbar"), updBtn = $("#updBtn"), updClose = $("#updClose");
+    var waitingWorker = null, applying = false, updDismissed = false;
+
+    function showUpd() {
+      if (!updBar || updDismissed) return;
+      updBar.hidden = false;
+      document.body.classList.add("has-update");
+    }
+    function hideUpd() {
+      if (updBar) updBar.hidden = true;
+      document.body.classList.remove("has-update");
+    }
+    if (updClose) updClose.addEventListener("click", function () { updDismissed = true; hideUpd(); });
+    if (updBtn) updBtn.addEventListener("click", function () {
+      if (!waitingWorker) return;
+      applying = true;
+      try {
+        sessionStorage.setItem("enjaz:updated", "1");
+        sessionStorage.setItem("enjaz:scroll", String(window.scrollY || 0));
+      } catch (e) {}
+      hideUpd();
+      waitingWorker.postMessage({ type: "SKIP_WAITING" });
+    });
+
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (applying) { applying = false; location.reload(); }
+    });
+
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      function adopt(worker) {
+        if (!worker || !navigator.serviceWorker.controller) return;
+        waitingWorker = worker;
+        showUpd();
+      }
+      if (reg.waiting) adopt(reg.waiting);
+      reg.addEventListener("updatefound", function () {
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", function () {
+          if (nw.state === "installed") adopt(nw);
+        });
+      });
+      function check() { try { reg.update(); } catch (e) {} }
+      check();
+      setInterval(check, 3600000);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") check();
+      });
+      window.addEventListener("focus", check);
+      window.addEventListener("online", check);
+    }).catch(function () {});
+
+    try {
+      if (sessionStorage.getItem("enjaz:updated") === "1") {
+        sessionStorage.removeItem("enjaz:updated");
+        var back = parseInt(sessionStorage.getItem("enjaz:scroll") || "", 10);
+        sessionStorage.removeItem("enjaz:scroll");
+        if (!isNaN(back) && back > 0) setTimeout(function () { window.scrollTo(0, back); }, 60);
+        setTimeout(function () { toast("الموقع اتحدّث للنسخة الجديدة"); }, 1100);
+      }
+    } catch (e) {}
   }
 })();

@@ -541,3 +541,35 @@ body.has-install { padding-bottom: 84px; }
   font: inherit; font-size: 14.5px; padding: 8px 10px; border-radius: 10px;
   border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
 }
+
+/* شريط التحديث */
+.updbar {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--teal-900);
+  color: var(--cream);
+  border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(7, 63, 58, .28);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.updbar[hidden] { display: none; }
+body.has-install .updbar { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+body.has-update { padding-bottom: 66px; }
+.updbar-txt { font-size: 14px; font-weight: 700; }
+.updbar-btn {
+  font: inherit; font-size: 13.5px; font-weight: 700;
+  margin-inline-start: auto;
+  padding: 7px 15px; border: 0; border-radius: 999px;
+  background: var(--cream); color: var(--teal-900); cursor: pointer; flex: none;
+}
+.updbar-close {
+  font: inherit; font-size: 13px; line-height: 1;
+  background: none; border: 0; color: #b9cbc6; padding: 6px; cursor: pointer; flex: none;
+}
