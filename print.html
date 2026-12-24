@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>طباعة — خطوة</title>
+<title>طباعة — إنجاز</title>
 <style>
   @page { size: A4; margin: 14mm; }
   body { margin: 0; font: 12pt/1.6 "Segoe UI", Tahoma, Arial, sans-serif; color: #000; }
@@ -31,7 +31,7 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var pid = q.get("p"), vid = q.get("v");
-  var D = window.KHATWA;
+  var D = window.ENJAZ;
   var p = D.procedures.filter(function (x) { return x.id === pid; })[0];
   if (!p) { document.getElementById("doc").textContent = "مفيش صفحة مطبوعة."; return; }
   var v = p.variants.filter(function (x) { return x.id === vid; })[0] || p.variants[0];
@@ -42,7 +42,7 @@
       "</tbody></table>"
     : '<p class="flag"><b>الرسوم غير معلنة رسميًا.</b> ' + esc(v.feeNote || "اسأل الجهة قبل ما تروح.") + "</p>";
   document.getElementById("doc").innerHTML =
-    '<div class="head">خطوة — دليل الإجراءات الحكومية في مصر · آخر مراجعة ' + esc(D.meta.review) + "</div>" +
+    '<div class="head">إنجاز — دليل الإجراءات الحكومية في مصر · آخر مراجعة ' + esc(D.meta.review) + "</div>" +
     "<h1>" + esc(p.title) + " — " + esc(v.label) + "</h1>" +
     '<p class="sub">' + esc(p.intro) + "</p>" +
     "<h2>الورق المطلوب</h2><ul>" + (v.docs || []).map(function (d) { return "<li>☐ " + esc(d) + "</li>"; }).join("") + "</ul>" +

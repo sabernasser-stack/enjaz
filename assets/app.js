@@ -1,10 +1,10 @@
-/* خطوة — تطبيق الموقع (بدون سيرفر، بدون مكتبات) */
+/* إنجاز — تطبيق الموقع (بدون سيرفر، بدون مكتبات) */
 (function () {
   "use strict";
-  var D = window.KHATWA;
+  var D = window.ENJAZ;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var app = $("#app");
-  var LS = "khatwa:";
+  var LS = "enjaz:";
 
   /* ---------- أدوات نص عربي ---------- */
   var DIAC = /[\u064B-\u0652\u0670\u0640]/g;
@@ -200,7 +200,7 @@
         var cb = box.querySelector('input[data-i="' + i + '"]');
         lines.push((cb && cb.checked ? "✅ " : "▫️ ") + d);
       });
-      lines.push("من دليل خطوة");
+      lines.push("من دليل إنجاز");
       var url = "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(url, "_blank");
     });
@@ -242,7 +242,7 @@
     var sh = $("#shareBtn");
     if (sh) sh.addEventListener("click", function () {
       var url = location.origin + location.pathname;
-      var data = { title: "خطوة — دليل الإجراءات الحكومية", text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.", url: url };
+      var data = { title: "إنجاز — دليل الإجراءات الحكومية", text: "دليل الإجراءات الحكومية في مصر: الورق والرسوم والمكتب والوقت.", url: url };
       if (navigator.share) { navigator.share(data).catch(function () {}); return; }
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = "اتنسخ ✓"; });
     });
@@ -379,7 +379,7 @@
       '<a class="back" href="#/">→ الرئيسية</a>' +
       head("عن الموقع", "") +
       '<section class="block prose">' +
-      "<p>خطوة دليل بسيط بيجمع الإجراءات الحكومية اللي بتضيع فيها أيام: الورق المطلوب، الرسوم، المكان، الوقت، والأخطاء اللي بترجّع الناس من أول الشباك.</p>" +
+      "<p>إنجاز دليل بسيط بيجمع الإجراءات الحكومية اللي بتضيع فيها أيام: الورق المطلوب، الرسوم، المكان، الوقت، والأخطاء اللي بترجّع الناس من أول الشباك.</p>" +
       "<p>فيه " + count + " إجراء و31 حالة مختلفة، وكل رقم أو مستند مأخوذ من مصدر رسمي مذكور في آخر كل صفحة، مع تاريخ المراجعة. لو حاجة مش مؤكدة رسميًا، مكتوب عليها كده صريح — مش بنخترع أرقام.</p>" +
       "<p>الموقع ساكن: مفيش سيرفر، مفيش حساب، مفيش تتبع. بيشتغل من غير نت بعد أول زيارة، وعلامات الشيك ليست بتتحفظ على جهازك بس.</p>" +
       "<p class=\"tiny\">الموقع مساعد للمعلومات ومش بديل عن الجهة الرسمية. التحديث بيتم يدويًا، فلو لقيت رقم اتغير، راجع المصدر الرسمي أو اتصل بـ16528.</p>" +

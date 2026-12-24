@@ -1,5 +1,5 @@
-/* خطوة — عمل أوفلاين بسيط */
-const CACHE = "khatwa-v1";
+/* إنجاز — عمل أوفلاين بسيط */
+const CACHE = "enjaz-v1";
 const ASSETS = ["./", "./index.html", "./assets/styles.css", "./assets/data.js", "./assets/app.js", "./assets/icon.svg", "./manifest.webmanifest", "./print.html"];
 
 self.addEventListener("install", (e) => {
