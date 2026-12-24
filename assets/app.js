@@ -473,6 +473,51 @@
       }).join("") + "</div></section>";
   }
 
+  /* ---------- المحافظات ---------- */
+  function govBadge(t) {
+    return t ? '<span class="gtag">' + esc(t) + "</span>" : "";
+  }
+  function renderGovernorates() {
+    var govs = D.govs || [];
+    var withCenters = govs.filter(function (g) { return g.centers.length; }).length;
+    var cards = govs.map(function (g) {
+      var n = g.centers.length;
+      return '<a class="card gcard" href="#/gov/' + g.id + '"><h3>' + esc(g.name) + "</h3><p>" +
+        (n ? n + (n === 1 ? " مركز خدمات مصر" : " مراكز خدمات مصر") : "مفيش مركز معلن") + "</p></a>";
+    }).join("");
+    app.innerHTML = '<a class="back" href="#/">→ كل الإجراءات</a>' +
+      head("المحافظات", "أقرب مركز خدمات مصر ومواعيد العمل، حسب الصفحة الرسمية للمراكز.") +
+      '<p class="tiny">مراكز معلنة في ' + withCenters + " محافظة من " + govs.length +
+      " — آخر مراجعة " + esc(D.govsChecked || "") + " والمحافظات اللي مكتوب عليها «مفيش مركز معلن» الخدمات فيها بتقدم من المكاتب التابعة، والأرقام موجودة في صفحة الأرقام</p>" +
+      '<div class="grid">' + cards + "</div>" +
+      '<div class="warn"><strong>الرسوم بتختلف من محافظة للتانية.</strong> الأرقام اللي على الموقع من نماذج خدمة معلنة، والتنفيذ عندك في محافظتك. اسأل مكتبك قبل ما تدفع.</div>';
+    document.title = "المحافظات — " + D.meta.name;
+  }
+
+  function renderGovernorate(gid) {
+    var g = (D.govs || []).filter(function (x) { return x.id === gid; })[0];
+    if (!g) return renderGovernorates();
+    var body;
+    if (g.centers.length) {
+      body = '<div class="grid">' + g.centers.map(function (c) {
+        return '<div class="card gcard"><h3>' + esc(c.n) + "</h3>" + govBadge(c.t) +
+          (c.h ? '<p class="ghours"><b>المواعيد:</b> ' + esc(c.h) + "</p>" : "") +
+          (c.a ? '<p><b>العنوان:</b> ' + esc(c.a) + "</p>" : "") + "</div>";
+      }).join("") + "</div>";
+    } else {
+      body = '<div class="warn"><strong>مفيش مركز خدمات مصر معلن في المحافظة دي.</strong> الصفحة الرسمية للمراكز مش ناشرة فرع هنا لحد ' +
+        esc(D.govsChecked || "") + ". الخدمات القضائية والمدنية بتقدم من المكاتب التابعة في محافظتك، والأرقام والبوابات موجودة في صفحة الأرقام.</div>" +
+        '<div class="actions"><a class="btn" href="#/numbers">الأرقام والبوابات</a></div>';
+    }
+    app.innerHTML = '<a class="back" href="#/gov">→ كل المحافظات</a>' +
+      head(esc(g.name), g.centers.length ? (g.centers.length === 1 ? "مركز خدمات مصر معلن" : g.centers.length + " مراكز خدمات مصر معلنة") : "مفيش مراكز معلنة") +
+      body +
+      '<p class="tiny">المصدر: الصفحة الرسمية لمراكز خدمات مصر على khadamatmisr.gov.eg — آخر مراجعة ' + esc(D.govsChecked || "") +
+      ' والمواعيد والعناوين بتتغير، فاتصل قبل ما تروح</p>' +
+      '<div class="warn"><strong>الرسوم بتختلف من محافظة للتانية.</strong> الأرقام اللي على صفحات الإجراءات من نماذج خدمة معلنة، والتنفيذ عندك في محافظتك.</div>';
+    document.title = g.name + " — مراكز الخدمة — " + D.meta.name;
+  }
+
   function renderHome(q) {
     var cards = D.procedures.map(cardHtml).join("");
     app.innerHTML =
@@ -486,6 +531,7 @@
       '<div id="results">' + resultsHtml(q) + "</div>" +
       '<a class="cta" href="#/assistant"><strong>مش عارف تبدأ منين؟</strong><span>جاوب سؤالين وهنقولك الورق بالظبط →</span></a>' +
       '<a class="cta cta2" href="#/ready"><strong>ناقصك إيه؟</strong><span>علّم على اللي معاك، ونقولك الناقص بالظبط →</span></a>' +
+      '<a class="cta cta3" href="#/gov"><strong>محافظتك</strong><span>أقرب مركز خدمات مصر ومواعيد العمل →</span></a>' +
       '<div class="meta"><span>آخر مراجعة ' + esc(D.meta.review) + " · " + D.procedures.length + ' إجراء · بيشتغل من غير نت</span><button class="share" id="shareBtn" type="button">شارك الموقع</button></div>' +
       "</section>" +
       '<section class="block"><div class="blockhead"><h2>الإجراءات</h2><span class="tiny">' + (D.sections || []).length + ' قسم</span></div>' +
@@ -655,11 +701,62 @@
       head("عن الموقع", "") +
       '<section class="block prose">' +
       "<p>إنجاز دليل بسيط بيجمع الإجراءات الحكومية اللي بتضيع فيها أيام: الورق المطلوب، الرسوم، المكان، الوقت، والأخطاء اللي بترجّع الناس من أول الشباك.</p>" +
-      "<p>فيه " + count + " إجراء و31 حالة مختلفة، وكل رقم أو مستند مأخوذ من مصدر رسمي مذكور في آخر كل صفحة، مع تاريخ المراجعة. لو حاجة مش مؤكدة رسميًا، مكتوب عليها كده صريح — مش بنخترع أرقام.</p>" +
-      "<p>الموقع ساكن: مفيش سيرفر، مفيش حساب، مفيش تتبع. بيشتغل من غير نت بعد أول زيارة، وعلامات الشيك ليست بتتحفظ على جهازك بس.</p>" +
+      "<p>فيه " + count + " إجراء و" + D.procedures.reduce(function (a, p) { return a + p.variants.length; }, 0) + " حالة مختلفة، وكل رقم أو مستند مأخوذ من مصدر رسمي مذكور في آخر كل صفحة، مع تاريخ المراجعة. لو حاجة مش مؤكدة رسميًا، مكتوب عليها كده صريح — مش بنخترع أرقام.</p>" +
+      "<p>الموقع ساكن: مفيش سيرفر، مفيش حساب، مفيش كوكيز. بيشتغل من غير نت بعد أول زيارة، وعلامات الشيك ليست بتتحفظ على جهازك بس.</p>" +
+      "<p>العدّاد الوحيد اللي على الموقع بيجمع أرقام مجمّعة عن الزيارات (صفحة اتفتحت، والتطبيق اتثبّت) من غير كوكيز ومن غير أي حاجة تعرّفهم بمين انت.</p>" +
       "<p class=\"tiny\">الموقع مساعد للمعلومات ومش بديل عن الجهة الرسمية. التحديث بيتم يدويًا، فلو لقيت رقم اتغير، راجع المصدر الرسمي أو اتصل بـ16528.</p>" +
       "</section>" +
       '<p class="credit">Designed &amp; built by Eng Saber</p>';
+  }
+
+  /* ---------- عدّاد الزيارات والتثبيت (مجهول، بدون كوكيز) ---------- */
+  var GA = (D.meta.analytics || {}).goatcounter || "";
+  var gaReady = false, gaQueue = [];
+
+  function gaSend(vars) {
+    if (!GA) return;
+    if (gaReady && window.goatcounter && window.goatcounter.count) {
+      try { window.goatcounter.count(vars); } catch (e) {}
+    } else {
+      gaQueue.push(vars);
+    }
+  }
+  function gaFlush() {
+    if (!window.goatcounter || !window.goatcounter.count) return false;
+    gaReady = true;
+    while (gaQueue.length) {
+      try { window.goatcounter.count(gaQueue.shift()); } catch (e) {}
+    }
+    return true;
+  }
+  function gaPath() {
+    var h = location.hash.replace(/^#\/?/, "");
+    return h ? "/" + h.split("/").slice(0, 2).join("/") : "/";
+  }
+  function initAnalytics() {
+    if (!GA) return;
+    window.goatcounter = { no_onload: true, allow_local: false, allow_frame: false };
+    var sc = document.createElement("script");
+    sc.async = true;
+    sc.src = "https://gc.zgo.at/count.js";
+    sc.setAttribute("data-goatcounter", "https://" + GA + ".goatcounter.com/count");
+    sc.setAttribute("data-goatcounter-settings", '{"no_onload":true,"allow_local":false,"allow_frame":false}');
+    document.head.appendChild(sc);
+    var tries = 0, iv = setInterval(function () {
+      if (gaFlush() || ++tries > 40) clearInterval(iv);
+    }, 250);
+    gaSend({ path: gaPath(), title: document.title });
+    window.addEventListener("hashchange", function () {
+      setTimeout(function () { gaSend({ path: gaPath(), title: document.title }); }, 120);
+    });
+  }
+  function gaInstalled(how) {
+    if (!GA) return;
+    try {
+      if (localStorage.getItem("enjaz:installCounted")) return;
+      localStorage.setItem("enjaz:installCounted", "1");
+    } catch (e) {}
+    gaSend({ path: "install", title: "تثبيت التطبيق (" + how + ")", event: true, no_session: true });
   }
 
   /* ---------- الراوتر ---------- */
@@ -681,6 +778,7 @@
     }
     if (parts[0] === "ready") return renderReady();
     if (parts[0] === "j" && parts[1]) return renderJourney(parts[1]);
+    if (parts[0] === "gov") return parts[1] ? renderGovernorate(parts[1]) : renderGovernorates();
     if (parts[0] === "numbers") return renderNumbers();
     if (parts[0] === "about") return renderAbout();
     if (parts[0] === "search" && parts[1]) return renderHome(decodeURIComponent(parts[1]));
@@ -692,6 +790,7 @@
   });
   window.addEventListener("hashchange", route);
   route();
+  initAnalytics();
 
   var shareTop = $("#shareTop");
   if (shareTop) shareTop.addEventListener("click", function () { shareSite(shareTop); });
@@ -723,11 +822,20 @@
     if (installBtn) installBtn.textContent = "تثبيت";
     showInstall();
   });
-  window.addEventListener("appinstalled", function () { deferredPrompt = null; hideInstall(); });
+  window.addEventListener("appinstalled", function () { deferredPrompt = null; hideInstall(); gaInstalled("appinstalled"); });
 
   if (installBtn) installBtn.addEventListener("click", function () {
     if (!deferredPrompt) return;
-    deferredPrompt.prompt();
+    var pr = deferredPrompt.prompt();
+    try {
+      if (pr && pr.then) {
+        pr.then(function () { return deferredPrompt.userChoice; })
+          .then(function (c) { if (c && c.outcome === "accepted") gaInstalled("prompt"); })
+          .catch(function () {});
+      } else {
+        deferredPrompt.userChoice.then(function (c) { if (c && c.outcome === "accepted") gaInstalled("prompt"); });
+      }
+    } catch (e) {}
     var p = deferredPrompt;
     deferredPrompt = null;
     p.userChoice.then(function () { hideInstall(); }).catch(function () { hideInstall(); });

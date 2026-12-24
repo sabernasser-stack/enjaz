@@ -503,3 +503,9 @@ table.fees .amt { font-weight: 700; color: var(--brand); white-space: nowrap; }
   padding: 6px; cursor: pointer; flex: none;
 }
 body.has-install { padding-bottom: 84px; }
+
+/* المحافظات */
+.gtag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); margin: 2px 0 8px; }
+.gcard p { margin: 0 0 4px; }
+.gcard .ghours { color: var(--ink-2); }
+.cta3 { background: #fff; }
